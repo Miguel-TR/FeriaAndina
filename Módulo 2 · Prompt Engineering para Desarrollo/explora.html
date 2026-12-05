@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Engineering para Desarrollo</title>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tokens de marca · Alkemy (provisorio). Única fuente de colores, tipografía y radios.
+   Los scripts de build inyectan este archivo en los HTML y SCORM. */
+:root {
+  --alk-azul: #4987BE;
+  --alk-azul-oscuro: #2F5876;
+  --alk-azul-claro: #7FAED8;
+  --alk-fondo: #F2F6FA;
+  --alk-blanco: #FFFFFF;
+  --alk-texto: #1D2B38;
+  --alk-texto-suave: #5A6B7D;
+  --alk-borde: #D9E3EE;
+  --alk-exito: #2E7D5B;
+  --alk-exito-fondo: #E4F5EC;
+  --alk-error: #C0392B;
+  --alk-error-fondo: #FCEAE8;
+  --alk-aviso: #9A6700;
+  --alk-aviso-fondo: #FFF4D6;
+  --alk-codigo-fondo: #14212E;
+  --alk-codigo-texto: #E6EDF3;
+  --alk-gradiente: linear-gradient(135deg, #4987BE 0%, #2E6A9E 60%, #1A4D7A 100%);
+  /* Para superficies con texto blanco chico: #4987BE no llega a contraste AA con blanco */
+  --alk-gradiente-texto: linear-gradient(135deg, #2E6A9E 0%, #24598A 55%, #1A4D7A 100%);
+  --alk-azul-texto: #2E6A9E;
+  --alk-fuente: 'Mulish', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --alk-mono: ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+  --alk-radio-s: 14px;
+  --alk-radio-m: 18px;
+  --alk-radio-l: 24px;
+  --alk-sombra: 0 6px 20px rgba(29, 43, 56, .08);
+  --alk-foco: 0 0 0 3px #FFFFFF, 0 0 0 6px #2F5876;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:var(--alk-fuente);background:var(--alk-fondo);color:var(--alk-texto);line-height:1.55;font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--alk-foco)}
+[tabindex="-1"]:focus{outline:none;box-shadow:none}
+/* Se ajusta a la altura del marco de Moodle: el contenido se pagina para que nada scrollee */
+.app{max-width:900px;margin:0 auto;padding:10px 12px;height:100vh;display:flex;flex-direction:column}
+.cab{flex-shrink:0;background:var(--alk-gradiente-texto);color:#fff;border-radius:var(--alk-radio-l);padding:14px 20px 12px}
+.cab .eti{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;opacity:.9}
+.cab h1{margin:2px 0 4px;font-size:clamp(19px,4.6vw,25px);line-height:1.2}
+.cab p{margin:0;opacity:.95;font-size:14.5px}
+.tabs{flex-shrink:0;display:flex;gap:6px;margin:10px 0;background:#fff;border-radius:999px;padding:5px;box-shadow:var(--alk-sombra)}
+.tab{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 6px;font-weight:800;font-size:14.5px;color:var(--alk-texto-suave);min-height:44px}
+.tab[aria-selected="true"]{background:var(--alk-azul-oscuro);color:#fff}
+.panel{flex:1;min-height:0;overflow-y:auto;background:#fff;border-radius:var(--alk-radio-l);box-shadow:var(--alk-sombra);padding:16px 16px 0}
+.panel>:last-child{margin-bottom:16px}
+.panel>.nav:last-child{margin-bottom:0}
+.panel[hidden]{display:none}
+code{font-family:var(--alk-mono);background:#E3ECF5;border-radius:6px;padding:1px 6px;font-size:.92em}
+.cod{position:relative;margin:10px 0}
+.cod pre{background:var(--alk-codigo-fondo);color:var(--alk-codigo-texto);border-radius:var(--alk-radio-s);padding:30px 14px 12px;overflow-x:auto;font-family:var(--alk-mono);font-size:13.5px;line-height:1.55;margin:0;white-space:pre}
+.cod .lang{position:absolute;top:8px;left:14px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--alk-azul-claro)}
+.copiar{position:absolute;top:6px;right:6px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;font-weight:700;padding:4px 10px}
+.copiar:hover{background:rgba(255,255,255,.25)}
+/* recorrido */
+.parada-cab{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.parada-ico{font-size:30px;width:52px;height:52px;border-radius:16px;background:var(--alk-fondo);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.parada-n{font-size:12.5px;font-weight:800;color:var(--alk-texto-suave);text-transform:uppercase;letter-spacing:.06em}
+.parada h2{margin:0;font-size:20px;line-height:1.25;outline:none}
+.parada p{margin:8px 0}
+.parada ul{margin:8px 0;padding-left:22px}
+.parada li{margin-bottom:6px}
+.dato{background:#EAF2FA;border-left:5px solid var(--alk-azul);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;position:sticky;bottom:0;background:#fff;padding:10px 0 14px}
+.nav .btn{white-space:nowrap;padding:10px 14px;flex-shrink:0}
+.nav .puntos{flex:1;min-width:0}
+.puntos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.punto{width:12px;height:12px;border-radius:50%;border:0;background:var(--alk-borde);padding:0}
+.punto[aria-current="true"]{background:var(--alk-azul-oscuro);width:28px;border-radius:999px}
+.btn{border:0;border-radius:999px;background:var(--alk-azul-oscuro);color:#fff;font-weight:800;padding:11px 18px;min-height:44px}
+.btn.sec{background:var(--alk-fondo);color:var(--alk-azul-oscuro)}
+.btn[disabled]{opacity:.4;cursor:default}
+/* chequeo */
+.item{margin-bottom:8px}
+.item h3{margin:0 0 10px;font-size:16.5px;line-height:1.4}
+.ops{display:grid;gap:8px}
+.op{text-align:left;border:2px solid var(--alk-borde);background:#fff;border-radius:12px;padding:10px 12px;min-height:44px}
+.op:hover:not([disabled]){border-color:var(--alk-azul)}
+.op.ok{border-color:var(--alk-exito);background:var(--alk-exito-fondo)}
+.op.err{border-color:var(--alk-error);background:var(--alk-error-fondo)}
+.op[disabled]{cursor:default}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:15px;display:none}
+.fb.on{display:block}
+.fb.ok{background:var(--alk-exito-fondo);border-left:5px solid var(--alk-exito)}
+.fb.err{background:var(--alk-error-fondo);border-left:5px solid var(--alk-error)}
+.resumen{text-align:center;background:var(--alk-fondo);border-radius:var(--alk-radio-m);padding:14px;font-weight:700;display:none}
+.resumen.on{display:block}
+/* glosario */
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtro{border:2px solid var(--alk-borde);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:40px}
+.filtro[aria-pressed="true"]{border-color:var(--alk-azul-oscuro);background:var(--alk-azul-oscuro);color:#fff}
+#p-glo:not([hidden]){display:flex;flex-direction:column}
+.glo-cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px;font-size:14.5px;color:var(--alk-texto-suave)}
+.glo-cab .filtros{margin:0}
+.grilla{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:1fr;gap:10px}
+.tarjeta{border:0;background:none;padding:0;perspective:900px;height:100%;min-height:0;text-align:left;min-width:0}
+.tarjeta-in{position:relative;display:block;width:100%;height:100%;min-height:0;transition:transform .5s;transform-style:preserve-3d}
+.tarjeta.girada .tarjeta-in{transform:rotateY(180deg)}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--alk-radio-m);padding:14px;display:flex;flex-direction:column;overflow:auto}
+.cara.f{background:var(--alk-gradiente-texto);color:#fff;justify-content:center;align-items:center;text-align:center}
+.cara.f b{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.cara.f small{margin-top:8px;opacity:.85;font-size:12.5px}
+.cara.d{transform:rotateY(180deg);background:#fff;border:2px solid var(--alk-azul-claro);font-size:13.5px;line-height:1.4;padding:12px}
+.cara.d b{color:var(--alk-azul-oscuro);margin-bottom:4px}
+.cara.d .ej{margin-top:6px;color:var(--alk-texto-suave);font-size:13.5px}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-bottom:6px;background:rgba(255,255,255,.18)}
+.fin{flex-shrink:0;font-size:14px;font-weight:700;color:var(--alk-azul-oscuro);text-align:right;max-width:40%}
+.sigue{font-size:13px;font-weight:700;color:var(--alk-texto-suave)}
+.panel.compacto{font-size:14.5px;line-height:1.45}.panel.mini{font-size:13.5px}.panel.mini .cod pre{font-size:11.5px}.panel.compacto .cod pre{font-size:12.5px;padding-top:26px}.panel.compacto .parada p,.panel.compacto .parada ul{margin:5px 0}.panel.compacto .dato{margin:8px 0;padding:8px 12px}.panel.compacto .op{padding:8px 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (min-width:700px){.app{padding:14px 20px}.panel{padding:20px 26px 0}.cab{padding:16px 26px 14px}}
+@media (max-height:620px),(max-width:600px) and (max-height:820px){.cab p{display:none}.cab{padding:10px 16px}.cab h1{font-size:18px}.cab .eti{font-size:11px}.tabs{margin:8px 0}.tab{min-height:38px;padding:6px;font-size:14px}}
+@media (max-width:600px){.puntos{flex-wrap:nowrap;gap:4px}.punto{width:8px;height:8px}.punto[aria-current="true"]{width:18px}.nav .btn{padding:9px 12px;font-size:14.5px}.filtro{padding:4px 10px;font-size:13px;min-height:34px}.filtros{gap:4px}.grilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cara{padding:10px}.cara.f b{font-size:15px}.cara.d{font-size:12.5px;line-height:1.35;padding:9px}.cara.d .ej{font-size:12px}.glo-cab>span{display:none}.app{padding:8px 10px}.panel{padding:12px 12px 0}.parada-ico{width:42px;height:42px;font-size:24px;border-radius:12px}.parada h2{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="cab"><div class="eti">💡 Explorá · Módulo 2</div><h1>Prompt Engineering para Desarrollo</h1><p>Repasá lo que viste en el manual con ejemplos nuevos, chequeá tus conocimientos y armá tu glosario.</p></header>
+  <div class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab" role="tab" id="t-rec" aria-controls="p-rec" aria-selected="true">🧭 Recorrido</button>
+    <button class="tab" role="tab" id="t-che" aria-controls="p-che" aria-selected="false" tabindex="-1">✅ Chequeo</button>
+    <button class="tab" role="tab" id="t-glo" aria-controls="p-glo" aria-selected="false" tabindex="-1">🃏 Glosario</button>
+  </div>
+  <section class="panel" id="p-rec" role="tabpanel" aria-labelledby="t-rec"></section>
+  <section class="panel" id="p-che" role="tabpanel" aria-labelledby="t-che" hidden></section>
+  <section class="panel" id="p-glo" role="tabpanel" aria-labelledby="t-glo" hidden></section>
+  <div id="anuncio" class="sr" aria-live="polite"></div>
+</main>
+<script id="datos" type="application/json">{"id": "m02", "modulo": "Módulo 2", "titulo": "Prompt Engineering para Desarrollo", "bajada": "Repasá lo que viste en el manual con ejemplos nuevos, chequeá tus conocimientos y armá tu glosario.", "paradas": [{"icono": "🧱", "titulo": "Una línea vs. 5 partes", "cuerpo": ["Nahuel necesita un hook para el carrito. Compará los dos pedidos:", {"codigo": "❌ \"hacé un hook para el carrito\"\n\n✅ \"Actuá como dev React + TS. Creá useCarrito en web/src/carrito/useCarrito.ts\nque permita agregar, quitar y vaciar items (tipo Item en #types.ts).\nUsá useReducer, sin dependencias nuevas.\nDevolvé solo el archivo en un bloque de código.\"", "lenguaje": "Prompt"}, {"dato": "El segundo tiene rol, objetivo, contexto, restricciones y formato. Cada parte elimina una decisión que la IA tomaría sola."}]}, {"icono": "📦", "titulo": "Pedí el formato", "cuerpo": ["El formato de salida cambia cuánto trabajo te queda después. Algunos que sirven mucho:", {"lista": ["**«Mostrame solo el diff»** cuando el archivo es largo y querés ver qué cambia.", "**«Respondé en JSON con las claves nombre, precio y stock»** cuando el resultado lo va a leer otro programa.", "**«Una tabla en Markdown»** cuando el resultado va a la documentación.", "**«Sin explicación, solo el código»** cuando ya sabés lo que querés."]}, {"dato": "Si no pedís formato, la IA elige uno. A veces acierta; a veces te devuelve tres párrafos cuando querías una línea."}]}, {"icono": "🧪", "titulo": "Few-shot con un test que ya existe", "cuerpo": ["Sofía quiere un test para la validación del email de una cooperativa. En vez de explicar el estilo, muestra un test del proyecto:", {"codigo": "it('rechaza un CUIT con letras', () => {\n  expect(validarCooperativa({ ...base, cuit: '30-ABC-9' }))\n    .toEqual({ ok: false, error: 'CUIT inválido' });\n});\n\n// \"Con el mismo estilo, escribí el test para un email sin @.\"", "lenguaje": "TypeScript · Vitest"}, "La IA copia la estructura, el formato del error y los nombres en español. Con un solo ejemplo (one-shot) ya alcanza."]}, {"icono": "🔗", "titulo": "Una cadena de 4 prompts", "cuerpo": ["Para el endpoint de productores, el equipo encadenó cuatro pedidos, revisando cada respuesta:", {"lista": ["**1.** «Proponé la tabla `productores` y su relación con `cooperativas`.»", "**2.** «Con ese modelo, definí `GET /cooperativas/:id/productores` y sus errores.»", "**3.** «Implementá ese endpoint siguiendo #pedidos.routes.ts como ejemplo.»", "**4.** «Escribí los tests del contrato del paso 2.»"]}, {"dato": "Cada paso arranca con lo aprobado en el anterior. Si el paso 1 está mal, lo corregís ahí y no en el paso 4."}]}, {"icono": "🔎", "titulo": "Cómo leer un stack trace", "cuerpo": [{"codigo": "TypeError: productos.filter is not a function\n    at filtrarPorCooperativa (web/src/catalogo/filtros.ts:8:22)\n    at Catalogo (web/src/catalogo/Catalogo.tsx:31:18)\n    at renderWithHooks (react-dom.development.js:...)", "lenguaje": "Stack trace"}, {"lista": ["**Qué pasó:** `productos` no es un array (quizás llegó `undefined` o un objeto).", "**Dónde:** la primera línea de tu código, `filtros.ts:8`. Las de `react-dom` son de la librería.", "**Cómo llegó:** el componente `Catalogo` llamó a la función."]}, "Con esas tres respuestas, tu prompt de debugging ya tiene todo lo que necesita."]}, {"icono": "🧰", "titulo": "Una skill mínima", "cuerpo": ["Un prompt que usás seguido se puede guardar como skill. Con esto alcanza para empezar:", {"codigo": "---\nname: nuevo-endpoint\ndescription: Crea un endpoint de la API siguiendo el contrato de docs/. Usar al agregar rutas nuevas.\n---\nRol: dev backend de Feria Andina (ver AGENTS.md).\n1. Leé el contrato del endpoint en docs/.\n2. Seguí el estilo de api/src/pedidos/.\n3. Validá el body y devolvé errores como { error: string }.\n4. Agregá tests de los casos del contrato.", "lenguaje": "Markdown · .agents/skills/nuevo-endpoint/SKILL.md"}, "En el chat la llamás con `/nuevo-endpoint`. Funciona en Copilot (VS Code), Cursor y Antigravity."]}], "chequeo": [{"pregunta": "Le pediste a la IA «optimizá esta función» y te cambió el comportamiento. ¿Qué faltó en el prompt?", "opciones": [{"t": "Criterios explícitos: qué significa «optimizar» y que los tests sigan pasando.", "ok": true, "fb": "Exacto: sin criterio, la IA elige uno por vos."}, {"t": "Un rol más importante, como «sos el mejor programador del mundo».", "fb": "El rol orienta, pero no reemplaza los criterios."}, {"t": "Nada: la IA siempre sabe qué optimizar.", "fb": "Puede optimizar algo que no te importaba y romper lo que sí."}]}, {"pregunta": "Querés que el código nuevo siga el estilo de tu API. ¿Qué técnica usás?", "opciones": [{"t": "Few-shot: le muestro uno o dos endpoints que ya existen.", "ok": true, "fb": "Bien: la IA imita lo que le mostrás."}, {"t": "Zero-shot: le pido el endpoint sin ejemplos.", "fb": "Va a funcionar, pero con el estilo que elija la IA."}, {"t": "Le adjunto todo el repositorio.", "fb": "Demasiado contexto le hace perder foco."}]}, {"pregunta": "Estás diseñando una API con prompts encadenados. ¿Cuándo pasás al paso siguiente?", "opciones": [{"t": "Cuando revisé y aprobé el resultado del paso actual.", "ok": true, "fb": "¡Eso! Paso chico, verificado, siguiente paso."}, {"t": "Apenas la IA responde.", "fb": "Si no revisás, los errores pasan a los pasos siguientes."}, {"t": "Al final, cuando tenga todo junto.", "fb": "Revisar todo al final es lo que la cadena busca evitar."}]}, {"pregunta": "En Cursor y en Antigravity, ¿cómo le pasás un archivo como contexto al chat?", "opciones": [{"t": "Mencionándolo con @ y el nombre del archivo.", "ok": true, "fb": "Correcto. En Copilot (VS Code) se usa #."}, {"t": "Copiando el archivo entero con su ruta en el prompt.", "fb": "Funciona, pero la mención es más simple y precisa."}, {"t": "No se puede: la IA lee todo el proyecto siempre.", "fb": "No siempre lee todo: las menciones le dicen qué es importante."}]}, {"pregunta": "La IA te propone un fix para un error. ¿Qué hacés antes de aceptarlo?", "opciones": [{"t": "Escribo un test que reproduzca el error y verifico que el fix lo hace pasar.", "ok": true, "fb": "Así sabés que corregiste la causa y no solo el síntoma."}, {"t": "Lo acepto si el error desaparece de la consola.", "fb": "Puede haberlo escondido sin corregirlo."}, {"t": "Le pregunto a la IA si está segura.", "fb": "Te va a decir que sí: la verificación tiene que ser un test."}]}], "glosario": [{"termino": "Rol", "tipo": "manual", "definicion": "Parte del prompt que indica desde qué perspectiva tiene que responder la IA.", "ejemplo": "«Actuá como dev backend con experiencia en Express.»"}, {"termino": "Restricciones", "tipo": "manual", "definicion": "Reglas que la respuesta tiene que respetar o cosas que no puede hacer.", "ejemplo": "«Sin dependencias nuevas; no cambies la firma de la función.»"}, {"termino": "Formato de salida", "tipo": "manual", "definicion": "Cómo querés recibir la respuesta: código, diff, tabla, JSON.", "ejemplo": "«Devolvé solo el archivo, sin explicación.»"}, {"termino": "Few-shot", "tipo": "manual", "definicion": "Incluir dos o más ejemplos del resultado esperado para que la IA siga el patrón.", "ejemplo": "Mostrar dos tests del proyecto y pedir el tercero."}, {"termino": "Encadenamiento de prompts", "tipo": "manual", "definicion": "Resolver un problema en varios pedidos, donde cada uno usa el resultado aprobado del anterior.", "ejemplo": "Modelo de datos → contrato → endpoint → tests."}, {"termino": "Stack trace", "tipo": "manual", "definicion": "Lista de llamadas que muestra dónde ocurrió un error y cómo se llegó ahí.", "ejemplo": "`at calcularTotal (totales.ts:22:30)`"}, {"termino": "Zero-shot", "tipo": "nuevo", "definicion": "Pedir algo sin mostrar ningún ejemplo.", "ejemplo": "«Escribí una función que valide un CUIT.»"}, {"termino": "Prompt de sistema", "tipo": "nuevo", "definicion": "Instrucciones que la herramienta envía en cada pedido, antes de lo que escribís vos.", "ejemplo": "El contenido de `AGENTS.md` funciona de forma parecida."}, {"termino": "Skill", "tipo": "nuevo", "definicion": "Carpeta con un `SKILL.md` que guarda instrucciones reutilizables para la IA.", "ejemplo": "`.agents/skills/debug-error/SKILL.md`, que se llama con `/debug-error`."}, {"termino": "Contrato de API", "tipo": "nuevo", "definicion": "Acuerdo de cómo se usa una API: rutas, datos que recibe, respuestas y errores. OpenAPI es un formato estándar para escribirlo.", "ejemplo": "`POST /pedidos` → 201, 400 o 409."}, {"termino": "Regresión", "tipo": "nuevo", "definicion": "Error nuevo en algo que antes funcionaba, causado por un cambio.", "ejemplo": "Un refactor que rompe el cálculo de descuentos."}, {"termino": "Mención de contexto", "tipo": "nuevo", "definicion": "Forma de indicarle a la IA qué archivo o carpeta mirar.", "ejemplo": "`#types.ts` en Copilot; `@types.ts` en Cursor y Antigravity."}]}</script>
+<script>
+(function () {
+'use strict';
+var D = JSON.parse(document.getElementById('datos').textContent);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); }
+function anunciar(t) { var a = document.getElementById('anuncio'); a.textContent = ''; setTimeout(function () { a.textContent = t; }, 30); }
+function codigo(src, lang) { return src ? '<div class="cod">' + (lang ? '<span class="lang">' + esc(lang) + '</span>' : '') + '<button class="copiar" type="button">Copiar</button><pre tabindex="0">' + esc(src) + '</pre></div>' : ''; }
+function bloques(b) {
+  return (b || []).map(function (x) {
+    if (typeof x === 'string') return '<p>' + md(x) + '</p>';
+    if (x.lista) return '<ul>' + x.lista.map(function (i) { return '<li>' + md(i) + '</li>'; }).join('') + '</ul>';
+    if (x.codigo) return codigo(x.codigo, x.lenguaje);
+    if (x.dato) return '<div class="dato">' + md(x.dato) + '</div>';
+    return '';
+  }).join('');
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.copiar'); if (!b) return;
+  var txt = b.parentNode.querySelector('pre').textContent;
+  function ok() { b.textContent = '¡Copiado!'; anunciar('Código copiado'); setTimeout(function () { b.textContent = 'Copiar'; }, 1500); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { b.textContent = 'Seleccioná y copiá'; });
+  else b.textContent = 'Seleccioná y copiá';
+});
+
+/* pestañas */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+function activar(t) {
+  tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+  try { localStorage.setItem('alk-explora-tab-' + D.id, t.id); } catch (e) {}
+}
+tabs.forEach(function (t, i) {
+  t.onclick = function () { activar(t); };
+  t.onkeydown = function (e) {
+    var j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : -1;
+    if (j >= 0) { e.preventDefault(); activar(tabs[j]); tabs[j].focus(); }
+  };
+});
+try { var g = localStorage.getItem('alk-explora-tab-' + D.id); if (g && document.getElementById(g)) activar(document.getElementById(g)); } catch (e) {}
+
+/* Todo se pagina a la altura real del marco: nada scrollea. */
+function desborda(el) { return el.scrollHeight > el.clientHeight + 1; }
+function puntosHTML(n, actual, etiqueta) {
+  var s = '';
+  for (var i = 0; i < n; i++) s += '<button class="punto" aria-label="' + etiqueta + ' ' + (i + 1) + '"' + (i === actual ? ' aria-current="true"' : '') + ' data-i="' + i + '"></button>';
+  return '<div class="puntos">' + s + '</div>';
+}
+function navHTML(antOff, puntos, sigTxt) {
+  return '<div class="nav"><button class="btn sec" id="ant"' + (antOff ? ' disabled' : '') + '>← Anterior</button>' + puntos + '<button class="btn" id="sig">' + sigTxt + '</button></div>';
+}
+
+/* recorrido: cada parada se parte en pantallas si no entra */
+var pr = document.getElementById('p-rec'), P = D.paradas, pant = [], k = 0, recSucio = true;
+function htmlParada(i, bl, j, n) {
+  var x = P[i];
+  return '<article class="parada"><div class="parada-cab"><span class="parada-ico" aria-hidden="true">' + esc(x.icono) + '</span><div><div class="parada-n">Parada ' + (i + 1) + ' de ' + P.length + (n > 1 ? ' · ' + (j + 1) + '/' + n : '') + '</div><h2 tabindex="-1">' + md(x.titulo) + (j > 0 ? ' <span class="sigue">(sigue)</span>' : '') + '</h2></div></div>' + bloques(bl) + '</article>' +
+    navHTML(false, puntosHTML(P.length, i, 'Ir a la parada'), i === P.length - 1 ? 'Ir al chequeo ✅' : 'Siguiente →');
+}
+function paginarRec() {
+  var actual = pant[k] ? pant[k].i : 0;
+  pant = [];
+  P.forEach(function (x, i) {
+    var grupos = [], cur = [];
+    (x.cuerpo || []).forEach(function (b) {
+      var prueba = cur.concat([b]);
+      pr.innerHTML = htmlParada(i, prueba, cur.length ? 1 : 0, 2);
+      if (cur.length && desborda(pr)) { grupos.push(cur); cur = [b]; } else cur = prueba;
+    });
+    grupos.push(cur);
+    grupos.forEach(function (g, j) { pant.push({ i: i, b: g, j: j, n: grupos.length }); });
+  });
+  k = 0; while (k < pant.length - 1 && pant[k].i < actual) k++;
+  recSucio = false;
+}
+function parada(foco) {
+  if (recSucio) paginarRec();
+  var s = pant[k];
+  pr.innerHTML = htmlParada(s.i, s.b, s.j, s.n);
+  var ant = pr.querySelector('#ant'), sig = pr.querySelector('#sig');
+  ant.disabled = k === 0;
+  sig.textContent = k === pant.length - 1 ? 'Ir al chequeo ✅' : 'Siguiente →';
+  pr.classList.remove('compacto', 'mini');
+  if (desborda(pr)) pr.classList.add('compacto');
+  if (desborda(pr)) pr.classList.add('mini');
+  pr.scrollTop = 0;
+  ant.onclick = function () { k--; parada(true); };
+  sig.onclick = function () { if (k < pant.length - 1) { k++; parada(true); } else { activar(tabs[1]); tabs[1].focus(); } };
+  Array.prototype.forEach.call(pr.querySelectorAll('.punto'), function (b) {
+    b.onclick = function () { var i = +b.dataset.i; k = 0; while (pant[k].i < i) k++; parada(true); };
+  });
+  if (foco) pr.querySelector('h2').focus();
+}
+
+/* chequeo: una pregunta por pantalla */
+var pc = document.getElementById('p-che'), q = 0, resp = D.chequeo.map(function () { return -1; });
+function chequeo(foco) {
+  var x = D.chequeo[q], r = resp[q], hechas = resp.filter(function (v) { return v >= 0; }).length;
+  var bien = resp.filter(function (v, i) { return v >= 0 && D.chequeo[i].opciones[v].ok; }).length;
+  var fb = '';
+  if (r >= 0) {
+    var o = x.opciones[r];
+    fb = '<div class="fb on ' + (o.ok ? 'ok' : 'err') + '" role="status"><b>' + (o.ok ? '¡Bien! ✅ ' : 'No es así ❌ ') + '</b>' + md(o.fb || x.explicacion || '') + '</div>';
+  }
+  var fin = hechas === D.chequeo.length && q === D.chequeo.length - 1;
+  pc.innerHTML = '<div class="item"><div class="parada-n">Pregunta ' + (q + 1) + ' de ' + D.chequeo.length + ' · no suma nota</div><h3 tabindex="-1">' + md(x.pregunta) + '</h3>' + codigo(x.codigo, x.lenguaje) +
+    '<div class="ops">' + x.opciones.map(function (o, j) {
+      var c = r >= 0 ? (o.ok ? ' ok' : j === r ? ' err' : '') : '';
+      if (r >= 0 && !c) return '';
+      return '<button class="op' + c + '" data-j="' + j + '"' + (r >= 0 ? ' disabled' : '') + '>' + md(o.t) + '</button>'; }).join('') + '</div>' + fb +
+    (fin ? '<div class="resumen on">Respondiste bien ' + bien + ' de ' + D.chequeo.length + '. ' + (bien === D.chequeo.length ? '¡Impecable! 🎉' : 'Repasá el manual en los temas donde dudaste. 💪') + '</div>' : '') + '</div>' +
+    navHTML(q === 0, puntosHTML(D.chequeo.length, q, 'Ir a la pregunta'), q === D.chequeo.length - 1 ? 'Ir al glosario 🃏' : 'Siguiente →');
+  pc.classList.toggle('compacto', false);
+  pc.classList.remove('mini');
+  if (desborda(pc)) pc.classList.add('compacto');
+  if (desborda(pc)) pc.classList.add('mini');
+  pc.scrollTop = 0;
+  Array.prototype.forEach.call(pc.querySelectorAll('.op'), function (b) {
+    b.onclick = function () { resp[q] = +b.dataset.j; anunciar(x.opciones[resp[q]].ok ? 'Bien' : 'No es así'); chequeo(); var s = pc.querySelector('#sig'); if (s) s.focus(); };
+  });
+  pc.querySelector('#ant').onclick = function () { q--; chequeo(true); };
+  pc.querySelector('#sig').onclick = function () { if (q < D.chequeo.length - 1) { q++; chequeo(true); } else { activar(tabs[2]); tabs[2].focus(); } };
+  Array.prototype.forEach.call(pc.querySelectorAll('.punto'), function (b) { b.onclick = function () { q = +b.dataset.i; chequeo(true); }; });
+  if (foco) pc.querySelector('h3').focus();
+}
+
+/* glosario: tantas tarjetas por página como entren */
+var pg = document.getElementById('p-glo'), filtro = 'todos', pag = 0, porPag = 0, gloSucio = true;
+function htmlGlo(lista, desde, n, paginas) {
+  return '<div class="glo-cab"><span>Tocá cada tarjeta para darla vuelta.</span><div class="filtros" role="group" aria-label="Filtrar términos">' +
+    [['todos', 'Todos (' + D.glosario.length + ')'], ['nuevo', '✨ Nuevos'], ['manual', '📖 Del manual']].map(function (f) {
+      return '<button class="filtro" data-f="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div><div class="grilla">' +
+    lista.slice(desde, desde + n).map(function (t) {
+      return '<button class="tarjeta" aria-expanded="false" aria-label="' + esc(t.termino) + '. Tocá para ver la definición"><span class="tarjeta-in">' +
+        '<span class="cara f" aria-hidden="false"><span class="chip">' + (t.tipo === 'nuevo' ? '✨ Nuevo' : '📖 Del manual') + '</span><b>' + esc(t.termino) + '</b><small>Tocá para ver ↻</small></span>' +
+        '<span class="cara d" aria-hidden="true"><b>' + esc(t.termino) + '</b><span>' + md(t.definicion) + '</span><span class="ej">💡 ' + md(t.ejemplo) + '</span></span></span></button>';
+    }).join('') + '</div>' + navHTML(pag === 0, puntosHTML(paginas, pag, 'Ir a la página'), pag === paginas - 1 ? '🧩 Seguí con Practicá' : 'Siguiente →');
+}
+function lista() { return D.glosario.filter(function (t) { return filtro === 'todos' || t.tipo === filtro; }); }
+function caben() {
+  /* sin desbordes: ni la página ni el dorso de ninguna tarjeta */
+  if (desborda(pg)) return false;
+  return !Array.prototype.some.call(pg.querySelectorAll('.cara'), function (c) { return c.scrollHeight > c.clientHeight + 1; });
+}
+function paginarGlo() {
+  var L = lista();
+  pg.innerHTML = htmlGlo(L, 0, L.length, 1);
+  var cols = getComputedStyle(pg.querySelector('.grilla')).gridTemplateColumns.split(' ').length || 1;
+  porPag = Math.min(L.length, cols * 3);
+  function todasCaben(n) {
+    for (var d = 0; d < L.length; d += n) {
+      pg.innerHTML = htmlGlo(L, d, n, 2);
+      /* el dorso se mide girado, que es como se lee */
+      Array.prototype.forEach.call(pg.querySelectorAll('.tarjeta'), function (t) { t.classList.add('girada'); });
+      if (!caben()) return false;
+    }
+    return true;
+  }
+  while (porPag > 1 && !todasCaben(porPag)) porPag -= porPag > cols ? cols : 1;
+  porPag = Math.max(1, porPag);
+  gloSucio = false;
+}
+function glosario() {
+  if (gloSucio) paginarGlo();
+  var L = lista(), paginas = Math.max(1, Math.ceil(L.length / porPag));
+  if (pag > paginas - 1) pag = paginas - 1;
+  pg.innerHTML = htmlGlo(L, pag * porPag, porPag, paginas);
+  pg.classList.toggle('compacto', false);
+  if (!caben()) pg.classList.add('compacto');
+  Array.prototype.forEach.call(pg.querySelectorAll('.filtro'), function (b) { b.onclick = function () { filtro = b.dataset.f; pag = 0; gloSucio = true; glosario(); }; });
+  Array.prototype.forEach.call(pg.querySelectorAll('.tarjeta'), function (b) {
+    b.onclick = function () {
+      var g = b.classList.toggle('girada'); b.setAttribute('aria-expanded', g);
+      b.querySelector('.f').setAttribute('aria-hidden', g); b.querySelector('.d').setAttribute('aria-hidden', !g);
+      if (g) anunciar(b.querySelector('.d').textContent);
+    };
+  });
+  pg.querySelector('#ant').onclick = function () { pag--; glosario(); };
+  var sig = pg.querySelector('#sig');
+  if (pag === paginas - 1) sig.outerHTML = '<span class="fin">¿Listo? Seguí con 🧩 Practicá</span>';
+  else sig.onclick = function () { pag++; glosario(); };
+  Array.prototype.forEach.call(pg.querySelectorAll('.punto'), function (b) { b.onclick = function () { pag = +b.dataset.i; glosario(); }; });
+}
+
+/* se pinta al mostrarse (oculto no tiene altura) y se rearma si cambia el tamaño del marco */
+function pintarVisible() {
+  if (!pr.hidden) parada(); else if (!pc.hidden) chequeo(); else if (!pg.hidden) glosario();
+}
+var activarBase = activar;
+activar = function (t) { activarBase(t); pintarVisible(); };
+var espera;
+window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(function () { recSucio = gloSucio = true; pintarVisible(); }, 150); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { recSucio = gloSucio = true; pintarVisible(); });
+pintarVisible();
+})();
+</script>
+</body>
+</html>
