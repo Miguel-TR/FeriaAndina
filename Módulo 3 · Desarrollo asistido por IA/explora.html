@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desarrollo asistido por IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Tokens de marca · Alkemy (provisorio). Única fuente de colores, tipografía y radios.
+   Los scripts de build inyectan este archivo en los HTML y SCORM. */
+:root {
+  --alk-azul: #4987BE;
+  --alk-azul-oscuro: #2F5876;
+  --alk-azul-claro: #7FAED8;
+  --alk-fondo: #F2F6FA;
+  --alk-blanco: #FFFFFF;
+  --alk-texto: #1D2B38;
+  --alk-texto-suave: #5A6B7D;
+  --alk-borde: #D9E3EE;
+  --alk-exito: #2E7D5B;
+  --alk-exito-fondo: #E4F5EC;
+  --alk-error: #C0392B;
+  --alk-error-fondo: #FCEAE8;
+  --alk-aviso: #9A6700;
+  --alk-aviso-fondo: #FFF4D6;
+  --alk-codigo-fondo: #14212E;
+  --alk-codigo-texto: #E6EDF3;
+  --alk-gradiente: linear-gradient(135deg, #4987BE 0%, #2E6A9E 60%, #1A4D7A 100%);
+  /* Para superficies con texto blanco chico: #4987BE no llega a contraste AA con blanco */
+  --alk-gradiente-texto: linear-gradient(135deg, #2E6A9E 0%, #24598A 55%, #1A4D7A 100%);
+  --alk-azul-texto: #2E6A9E;
+  --alk-fuente: 'Mulish', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --alk-mono: ui-monospace, 'Cascadia Code', 'Fira Code', Consolas, 'Courier New', monospace;
+  --alk-radio-s: 14px;
+  --alk-radio-m: 18px;
+  --alk-radio-l: 24px;
+  --alk-sombra: 0 6px 20px rgba(29, 43, 56, .08);
+  --alk-foco: 0 0 0 3px #FFFFFF, 0 0 0 6px #2F5876;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:var(--alk-fuente);background:var(--alk-fondo);color:var(--alk-texto);line-height:1.55;font-size:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--alk-foco)}
+[tabindex="-1"]:focus{outline:none;box-shadow:none}
+/* Se ajusta a la altura del marco de Moodle: el contenido se pagina para que nada scrollee */
+.app{max-width:900px;margin:0 auto;padding:10px 12px;height:100vh;display:flex;flex-direction:column}
+.cab{flex-shrink:0;background:var(--alk-gradiente-texto);color:#fff;border-radius:var(--alk-radio-l);padding:14px 20px 12px}
+.cab .eti{font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;opacity:.9}
+.cab h1{margin:2px 0 4px;font-size:clamp(19px,4.6vw,25px);line-height:1.2}
+.cab p{margin:0;opacity:.95;font-size:14.5px}
+.tabs{flex-shrink:0;display:flex;gap:6px;margin:10px 0;background:#fff;border-radius:999px;padding:5px;box-shadow:var(--alk-sombra)}
+.tab{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 6px;font-weight:800;font-size:14.5px;color:var(--alk-texto-suave);min-height:44px}
+.tab[aria-selected="true"]{background:var(--alk-azul-oscuro);color:#fff}
+.panel{flex:1;min-height:0;overflow-y:auto;background:#fff;border-radius:var(--alk-radio-l);box-shadow:var(--alk-sombra);padding:16px 16px 0}
+.panel>:last-child{margin-bottom:16px}
+.panel>.nav:last-child{margin-bottom:0}
+.panel[hidden]{display:none}
+code{font-family:var(--alk-mono);background:#E3ECF5;border-radius:6px;padding:1px 6px;font-size:.92em}
+.cod{position:relative;margin:10px 0}
+.cod pre{background:var(--alk-codigo-fondo);color:var(--alk-codigo-texto);border-radius:var(--alk-radio-s);padding:30px 14px 12px;overflow-x:auto;font-family:var(--alk-mono);font-size:13.5px;line-height:1.55;margin:0;white-space:pre}
+.cod .lang{position:absolute;top:8px;left:14px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--alk-azul-claro)}
+.copiar{position:absolute;top:6px;right:6px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;font-weight:700;padding:4px 10px}
+.copiar:hover{background:rgba(255,255,255,.25)}
+/* recorrido */
+.parada-cab{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.parada-ico{font-size:30px;width:52px;height:52px;border-radius:16px;background:var(--alk-fondo);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.parada-n{font-size:12.5px;font-weight:800;color:var(--alk-texto-suave);text-transform:uppercase;letter-spacing:.06em}
+.parada h2{margin:0;font-size:20px;line-height:1.25;outline:none}
+.parada p{margin:8px 0}
+.parada ul{margin:8px 0;padding-left:22px}
+.parada li{margin-bottom:6px}
+.dato{background:#EAF2FA;border-left:5px solid var(--alk-azul);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;position:sticky;bottom:0;background:#fff;padding:10px 0 14px}
+.nav .btn{white-space:nowrap;padding:10px 14px;flex-shrink:0}
+.nav .puntos{flex:1;min-width:0}
+.puntos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.punto{width:12px;height:12px;border-radius:50%;border:0;background:var(--alk-borde);padding:0}
+.punto[aria-current="true"]{background:var(--alk-azul-oscuro);width:28px;border-radius:999px}
+.btn{border:0;border-radius:999px;background:var(--alk-azul-oscuro);color:#fff;font-weight:800;padding:11px 18px;min-height:44px}
+.btn.sec{background:var(--alk-fondo);color:var(--alk-azul-oscuro)}
+.btn[disabled]{opacity:.4;cursor:default}
+/* chequeo */
+.item{margin-bottom:8px}
+.item h3{margin:0 0 10px;font-size:16.5px;line-height:1.4}
+.ops{display:grid;gap:8px}
+.op{text-align:left;border:2px solid var(--alk-borde);background:#fff;border-radius:12px;padding:10px 12px;min-height:44px}
+.op:hover:not([disabled]){border-color:var(--alk-azul)}
+.op.ok{border-color:var(--alk-exito);background:var(--alk-exito-fondo)}
+.op.err{border-color:var(--alk-error);background:var(--alk-error-fondo)}
+.op[disabled]{cursor:default}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:15px;display:none}
+.fb.on{display:block}
+.fb.ok{background:var(--alk-exito-fondo);border-left:5px solid var(--alk-exito)}
+.fb.err{background:var(--alk-error-fondo);border-left:5px solid var(--alk-error)}
+.resumen{text-align:center;background:var(--alk-fondo);border-radius:var(--alk-radio-m);padding:14px;font-weight:700;display:none}
+.resumen.on{display:block}
+/* glosario */
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.filtro{border:2px solid var(--alk-borde);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;min-height:40px}
+.filtro[aria-pressed="true"]{border-color:var(--alk-azul-oscuro);background:var(--alk-azul-oscuro);color:#fff}
+#p-glo:not([hidden]){display:flex;flex-direction:column}
+.glo-cab{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px;font-size:14.5px;color:var(--alk-texto-suave)}
+.glo-cab .filtros{margin:0}
+.grilla{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:1fr;gap:10px}
+.tarjeta{border:0;background:none;padding:0;perspective:900px;height:100%;min-height:0;text-align:left;min-width:0}
+.tarjeta-in{position:relative;display:block;width:100%;height:100%;min-height:0;transition:transform .5s;transform-style:preserve-3d}
+.tarjeta.girada .tarjeta-in{transform:rotateY(180deg)}
+.cara{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:var(--alk-radio-m);padding:14px;display:flex;flex-direction:column;overflow:auto}
+.cara.f{background:var(--alk-gradiente-texto);color:#fff;justify-content:center;align-items:center;text-align:center}
+.cara.f b{font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+.cara.f small{margin-top:8px;opacity:.85;font-size:12.5px}
+.cara.d{transform:rotateY(180deg);background:#fff;border:2px solid var(--alk-azul-claro);font-size:13.5px;line-height:1.4;padding:12px}
+.cara.d b{color:var(--alk-azul-oscuro);margin-bottom:4px}
+.cara.d .ej{margin-top:6px;color:var(--alk-texto-suave);font-size:13.5px}
+.chip{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-bottom:6px;background:rgba(255,255,255,.18)}
+.fin{flex-shrink:0;font-size:14px;font-weight:700;color:var(--alk-azul-oscuro);text-align:right;max-width:40%}
+.sigue{font-size:13px;font-weight:700;color:var(--alk-texto-suave)}
+.panel.compacto{font-size:14.5px;line-height:1.45}.panel.mini{font-size:13.5px}.panel.mini .cod pre{font-size:11.5px}.panel.compacto .cod pre{font-size:12.5px;padding-top:26px}.panel.compacto .parada p,.panel.compacto .parada ul{margin:5px 0}.panel.compacto .dato{margin:8px 0;padding:8px 12px}.panel.compacto .op{padding:8px 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (min-width:700px){.app{padding:14px 20px}.panel{padding:20px 26px 0}.cab{padding:16px 26px 14px}}
+@media (max-height:620px),(max-width:600px) and (max-height:820px){.cab p{display:none}.cab{padding:10px 16px}.cab h1{font-size:18px}.cab .eti{font-size:11px}.tabs{margin:8px 0}.tab{min-height:38px;padding:6px;font-size:14px}}
+@media (max-width:600px){.puntos{flex-wrap:nowrap;gap:4px}.punto{width:8px;height:8px}.punto[aria-current="true"]{width:18px}.nav .btn{padding:9px 12px;font-size:14.5px}.filtro{padding:4px 10px;font-size:13px;min-height:34px}.filtros{gap:4px}.grilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cara{padding:10px}.cara.f b{font-size:15px}.cara.d{font-size:12.5px;line-height:1.35;padding:9px}.cara.d .ej{font-size:12px}.glo-cab>span{display:none}.app{padding:8px 10px}.panel{padding:12px 12px 0}.parada-ico{width:42px;height:42px;font-size:24px;border-radius:12px}.parada h2{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="cab"><div class="eti">💡 Explorá · Módulo 3</div><h1>Desarrollo asistido por IA</h1><p>Repasá lo que viste en el manual con ejemplos nuevos, chequeá tus conocimientos y armá tu glosario.</p></header>
+  <div class="tabs" role="tablist" aria-label="Secciones">
+    <button class="tab" role="tab" id="t-rec" aria-controls="p-rec" aria-selected="true">🧭 Recorrido</button>
+    <button class="tab" role="tab" id="t-che" aria-controls="p-che" aria-selected="false" tabindex="-1">✅ Chequeo</button>
+    <button class="tab" role="tab" id="t-glo" aria-controls="p-glo" aria-selected="false" tabindex="-1">🃏 Glosario</button>
+  </div>
+  <section class="panel" id="p-rec" role="tabpanel" aria-labelledby="t-rec"></section>
+  <section class="panel" id="p-che" role="tabpanel" aria-labelledby="t-che" hidden></section>
+  <section class="panel" id="p-glo" role="tabpanel" aria-labelledby="t-glo" hidden></section>
+  <div id="anuncio" class="sr" aria-live="polite"></div>
+</main>
+<script id="datos" type="application/json">{"id": "m03", "modulo": "Módulo 3", "titulo": "Desarrollo asistido por IA", "bajada": "Repasá lo que viste en el manual con ejemplos nuevos, chequeá tus conocimientos y armá tu glosario.", "paradas": [{"icono": "🪄", "titulo": "La trampa de la flecha", "cuerpo": ["Dentro de `createSlice` podés «mutar» el estado. Pero mirá estos dos reducers para el carrito:", {"codigo": "// ❌ Error: push devuelve la nueva longitud y la flecha la retorna\nagregar: (state, action) => state.items.push(action.payload),\n\n// ✅ Con llaves no retorna nada\nagregar: (state, action) => {\n  state.items.push(action.payload);\n},", "lenguaje": "TypeScript · carritoSlice.ts"}, {"dato": "Immer espera que modifiques el estado **o** que devuelvas uno nuevo, nunca las dos cosas. La documentación de Redux Toolkit marca justo este caso."}]}, {"icono": "🔑", "titulo": "La key que se mueve", "cuerpo": ["La IA generó los filtros de categoría con `key={i}`. Funciona… hasta que la lista se ordena:", {"codigo": "{categorias.map((c, i) => <Filtro key={i} categoria={c} />)}   // ❌\n{categorias.map((c) => <Filtro key={c.id} categoria={c} />)}    // ✅", "lenguaje": "TSX"}, "Con el índice, al reordenar, React puede dejar marcado el filtro equivocado. Con el `id`, cada elemento conserva su identidad."]}, {"icono": "💉", "titulo": "Valores sí, columnas no", "cuerpo": ["Para ordenar el catálogo por precio o por nombre, la IA probó con un parámetro:", {"codigo": "// ❌ No ordena: $1 es un valor, no una columna\ndb.query('SELECT * FROM productos ORDER BY $1', [orden]);\n// ✅ Lista blanca: solo columnas que elegiste vos\nconst columna = orden === 'precio' ? 'precio' : 'nombre';\ndb.query(`SELECT * FROM productos ORDER BY ${columna}`);", "lenguaje": "TypeScript"}, {"dato": "Los parámetros protegen **valores**. Los nombres de columnas salen de una lista cerrada."}]}, {"icono": "🐢", "titulo": "El catálogo lento", "cuerpo": ["La portada muestra las cooperativas con sus productos. La primera versión hacía esto:", {"codigo": "for (const c of cooperativas) {\n  c.productos = (await db.query('SELECT * FROM productos WHERE cooperativa_id = $1', [c.id])).rows;\n}", "lenguaje": "TypeScript · 1 consulta por cooperativa"}, "Con 40 cooperativas son 41 consultas: eso es una **consulta N+1**. La versión revisada trae todo de una vez:", {"codigo": "db.query('SELECT * FROM productos WHERE cooperativa_id = ANY($1)', [ids]);", "lenguaje": "TypeScript · 1 consulta"}]}, {"icono": "🧬", "titulo": "Migrar de a un archivo", "cuerpo": ["Martín migra `legacy/` a TypeScript sin frenar al equipo:", {"lista": ["**1.** Activa `allowJs` en `tsconfig.json`: conviven `.js` y `.ts`.", "**2.** Escribe tests de caracterización del archivo que va a migrar.", "**3.** Lo renombra a `.ts` y le pide a la IA los tipos, usando los de `types.ts`.", "**4.** Corre los tests. Si pasan, commit y siguiente archivo."]}, {"dato": "Un archivo por commit: si algo se rompe, sabés exactamente dónde."}]}, {"icono": "🚦", "titulo": "Aceptar, ajustar o descartar", "cuerpo": ["Tres propuestas de la IA esta semana y lo que decidió el equipo:", {"lista": ["🟢 **Aceptar:** un selector `seleccionarTotal` tipado y con tests que fallan si cambia el cálculo.", "🟡 **Ajustar:** un endpoint correcto que respondía `{ message }` en lugar de `{ error }`, como pide el contrato.", "🔴 **Descartar:** un formulario que sumaba una librería de validación y modificaba `package.json` sin avisar."]}, "Cada decisión quedó anotada en la bitácora, con el motivo."]}], "chequeo": [{"pregunta": "La IA te propone guardar los productos del catálogo en un `useState` del componente. El carrito también los necesita. ¿Qué hacés?", "opciones": [{"t": "Ajustás: van a un slice de Redux, porque los usan varias pantallas.", "ok": true, "fb": "Exacto: los datos compartidos van al store."}, {"t": "Lo aceptás y le pasás los productos al carrito por props.", "fb": "Funciona un tiempo, pero termina en datos duplicados y props que pasan por todos lados."}, {"t": "Guardás una copia en `localStorage` para compartirlos.", "fb": "Resuelve otra cosa (persistir) y suma un lugar más donde vive el dato."}]}, {"pregunta": "¿Qué consulta protege contra la inyección SQL?", "opciones": [{"t": "`db.query('SELECT … WHERE categoria = $1', [categoria])`", "ok": true, "fb": "Bien: el valor viaja aparte y PostgreSQL lo trata como dato."}, {"t": "`db.query(`SELECT … WHERE categoria = '${categoria}'`)`", "fb": "Pega el valor dentro del SQL: es justo lo que hay que evitar."}, {"t": "La misma con `${categoria.replace(\"'\", '')}`", "fb": "Limpiar a mano deja huecos. La protección son los parámetros."}]}, {"pregunta": "Llega `GET /productos?cooperativaId=abc`. ¿Qué debería responder la API?", "opciones": [{"t": "`400` con `{ error: \"cooperativaId inválido\" }`.", "ok": true, "fb": "Correcto: el dato está mal, y el error es del cliente."}, {"t": "`500` con el mensaje de error de PostgreSQL.", "fb": "No es un error del servidor, y nunca hay que mostrar detalles de la base."}, {"t": "`200` con una lista vacía.", "fb": "Esconde el problema: quien llama no se entera de que mandó mal el dato."}]}, {"pregunta": "Vas a migrar a hooks un componente de clase que nadie del equipo escribió. ¿Por dónde empezás?", "opciones": [{"t": "Le pido a la IA que me lo explique y escribo tests que fijen lo que hace hoy.", "ok": true, "fb": "¡Eso! Entender y proteger antes de cambiar."}, {"t": "Le pido que migre toda la carpeta de una vez para no perder tiempo.", "fb": "Si algo se rompe, no vas a saber dónde."}, {"t": "Lo reescribo de cero sin mirar el original.", "fb": "Perdés comportamientos que nadie documentó."}]}, {"pregunta": "La IA escribió el componente y sus tests, y los tests pasan. ¿Cómo sabés si sirven?", "opciones": [{"t": "Rompo el código a propósito y me fijo si algún test falla.", "ok": true, "fb": "Exacto: un test que nunca falla no está probando nada."}, {"t": "Si pasan, sirven.", "fb": "Pueden pasar porque no verifican nada importante."}, {"t": "Le pido a la IA que me confirme que los tests están bien.", "fb": "La verificación es tuya: rompé el código y mirá."}]}], "glosario": [{"termino": "Slice", "tipo": "manual", "definicion": "Parte del estado de Redux con sus reducers, creada con `createSlice`.", "ejemplo": "El slice `catalogo` guarda los productos y si están cargando."}, {"termino": "createAsyncThunk", "tipo": "manual", "definicion": "Función de Redux Toolkit para lógica asíncrona. Genera las acciones `pending`, `fulfilled` y `rejected`.", "ejemplo": "`cargarProductos(cooperativaId)` llama a la API."}, {"termino": "Consulta parametrizada", "tipo": "manual", "definicion": "Consulta SQL donde los valores van aparte del texto, con marcadores como `$1`.", "ejemplo": "`db.query('… WHERE id = $1', [id])`"}, {"termino": "Inyección SQL", "tipo": "manual", "definicion": "Ataque que mete código SQL en un dato que la aplicación pega dentro de una consulta.", "ejemplo": "`textil' OR '1'='1` devuelve todos los productos."}, {"termino": "Consulta N+1", "tipo": "manual", "definicion": "Hacer una consulta por cada elemento de una lista en lugar de una sola consulta para todos.", "ejemplo": "41 consultas para 40 cooperativas."}, {"termino": "Test de caracterización", "tipo": "manual", "definicion": "Test que fija lo que el código hace hoy, para poder cambiarlo sin romperlo.", "ejemplo": "Probar el total del carrito viejo antes de migrarlo."}, {"termino": "Immer", "tipo": "nuevo", "definicion": "Librería que usa Redux Toolkit para convertir las «mutaciones» de un reducer en un estado nuevo.", "ejemplo": "`state.estado = 'listo'` dentro de `createSlice`."}, {"termino": "Selector", "tipo": "nuevo", "definicion": "Función que lee o calcula un dato a partir del estado de Redux.", "ejemplo": "`seleccionarTotal(state)` suma el carrito."}, {"termino": "Hooks tipados", "tipo": "nuevo", "definicion": "Versiones de `useSelector` y `useDispatch` que ya conocen los tipos del store.", "ejemplo": "`useAppSelector((s) => s.catalogo)`"}, {"termino": "Lista blanca", "tipo": "nuevo", "definicion": "Conjunto cerrado de valores permitidos; todo lo demás se rechaza.", "ejemplo": "Ordenar solo por `precio` o `nombre`."}, {"termino": "Paginación", "tipo": "nuevo", "definicion": "Devolver los resultados de a partes en lugar de todos juntos.", "ejemplo": "`LIMIT 20 OFFSET 40` trae la página 3."}, {"termino": "Código legado", "tipo": "nuevo", "definicion": "Código que sigue en uso pero fue escrito con otras prácticas, y que muchas veces nadie del equipo conoce.", "ejemplo": "La carpeta `legacy/` del prototipo."}]}</script>
+<script>
+(function () {
+'use strict';
+var D = JSON.parse(document.getElementById('datos').textContent);
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function md(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); }
+function anunciar(t) { var a = document.getElementById('anuncio'); a.textContent = ''; setTimeout(function () { a.textContent = t; }, 30); }
+function codigo(src, lang) { return src ? '<div class="cod">' + (lang ? '<span class="lang">' + esc(lang) + '</span>' : '') + '<button class="copiar" type="button">Copiar</button><pre tabindex="0">' + esc(src) + '</pre></div>' : ''; }
+function bloques(b) {
+  return (b || []).map(function (x) {
+    if (typeof x === 'string') return '<p>' + md(x) + '</p>';
+    if (x.lista) return '<ul>' + x.lista.map(function (i) { return '<li>' + md(i) + '</li>'; }).join('') + '</ul>';
+    if (x.codigo) return codigo(x.codigo, x.lenguaje);
+    if (x.dato) return '<div class="dato">' + md(x.dato) + '</div>';
+    return '';
+  }).join('');
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('.copiar'); if (!b) return;
+  var txt = b.parentNode.querySelector('pre').textContent;
+  function ok() { b.textContent = '¡Copiado!'; anunciar('Código copiado'); setTimeout(function () { b.textContent = 'Copiar'; }, 1500); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { b.textContent = 'Seleccioná y copiá'; });
+  else b.textContent = 'Seleccioná y copiá';
+});
+
+/* pestañas */
+var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+function activar(t) {
+  tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+  try { localStorage.setItem('alk-explora-tab-' + D.id, t.id); } catch (e) {}
+}
+tabs.forEach(function (t, i) {
+  t.onclick = function () { activar(t); };
+  t.onkeydown = function (e) {
+    var j = e.key === 'ArrowRight' ? (i + 1) % tabs.length : e.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length : -1;
+    if (j >= 0) { e.preventDefault(); activar(tabs[j]); tabs[j].focus(); }
+  };
+});
+try { var g = localStorage.getItem('alk-explora-tab-' + D.id); if (g && document.getElementById(g)) activar(document.getElementById(g)); } catch (e) {}
+
+/* Todo se pagina a la altura real del marco: nada scrollea. */
+function desborda(el) { return el.scrollHeight > el.clientHeight + 1; }
+function puntosHTML(n, actual, etiqueta) {
+  var s = '';
+  for (var i = 0; i < n; i++) s += '<button class="punto" aria-label="' + etiqueta + ' ' + (i + 1) + '"' + (i === actual ? ' aria-current="true"' : '') + ' data-i="' + i + '"></button>';
+  return '<div class="puntos">' + s + '</div>';
+}
+function navHTML(antOff, puntos, sigTxt) {
+  return '<div class="nav"><button class="btn sec" id="ant"' + (antOff ? ' disabled' : '') + '>← Anterior</button>' + puntos + '<button class="btn" id="sig">' + sigTxt + '</button></div>';
+}
+
+/* recorrido: cada parada se parte en pantallas si no entra */
+var pr = document.getElementById('p-rec'), P = D.paradas, pant = [], k = 0, recSucio = true;
+function htmlParada(i, bl, j, n) {
+  var x = P[i];
+  return '<article class="parada"><div class="parada-cab"><span class="parada-ico" aria-hidden="true">' + esc(x.icono) + '</span><div><div class="parada-n">Parada ' + (i + 1) + ' de ' + P.length + (n > 1 ? ' · ' + (j + 1) + '/' + n : '') + '</div><h2 tabindex="-1">' + md(x.titulo) + (j > 0 ? ' <span class="sigue">(sigue)</span>' : '') + '</h2></div></div>' + bloques(bl) + '</article>' +
+    navHTML(false, puntosHTML(P.length, i, 'Ir a la parada'), i === P.length - 1 ? 'Ir al chequeo ✅' : 'Siguiente →');
+}
+function paginarRec() {
+  var actual = pant[k] ? pant[k].i : 0;
+  pant = [];
+  P.forEach(function (x, i) {
+    var grupos = [], cur = [];
+    (x.cuerpo || []).forEach(function (b) {
+      var prueba = cur.concat([b]);
+      pr.innerHTML = htmlParada(i, prueba, cur.length ? 1 : 0, 2);
+      if (cur.length && desborda(pr)) { grupos.push(cur); cur = [b]; } else cur = prueba;
+    });
+    grupos.push(cur);
+    grupos.forEach(function (g, j) { pant.push({ i: i, b: g, j: j, n: grupos.length }); });
+  });
+  k = 0; while (k < pant.length - 1 && pant[k].i < actual) k++;
+  recSucio = false;
+}
+function parada(foco) {
+  if (recSucio) paginarRec();
+  var s = pant[k];
+  pr.innerHTML = htmlParada(s.i, s.b, s.j, s.n);
+  var ant = pr.querySelector('#ant'), sig = pr.querySelector('#sig');
+  ant.disabled = k === 0;
+  sig.textContent = k === pant.length - 1 ? 'Ir al chequeo ✅' : 'Siguiente →';
+  pr.classList.remove('compacto', 'mini');
+  if (desborda(pr)) pr.classList.add('compacto');
+  if (desborda(pr)) pr.classList.add('mini');
+  pr.scrollTop = 0;
+  ant.onclick = function () { k--; parada(true); };
+  sig.onclick = function () { if (k < pant.length - 1) { k++; parada(true); } else { activar(tabs[1]); tabs[1].focus(); } };
+  Array.prototype.forEach.call(pr.querySelectorAll('.punto'), function (b) {
+    b.onclick = function () { var i = +b.dataset.i; k = 0; while (pant[k].i < i) k++; parada(true); };
+  });
+  if (foco) pr.querySelector('h2').focus();
+}
+
+/* chequeo: una pregunta por pantalla */
+var pc = document.getElementById('p-che'), q = 0, resp = D.chequeo.map(function () { return -1; });
+function chequeo(foco) {
+  var x = D.chequeo[q], r = resp[q], hechas = resp.filter(function (v) { return v >= 0; }).length;
+  var bien = resp.filter(function (v, i) { return v >= 0 && D.chequeo[i].opciones[v].ok; }).length;
+  var fb = '';
+  if (r >= 0) {
+    var o = x.opciones[r];
+    fb = '<div class="fb on ' + (o.ok ? 'ok' : 'err') + '" role="status"><b>' + (o.ok ? '¡Bien! ✅ ' : 'No es así ❌ ') + '</b>' + md(o.fb || x.explicacion || '') + '</div>';
+  }
+  var fin = hechas === D.chequeo.length && q === D.chequeo.length - 1;
+  pc.innerHTML = '<div class="item"><div class="parada-n">Pregunta ' + (q + 1) + ' de ' + D.chequeo.length + ' · no suma nota</div><h3 tabindex="-1">' + md(x.pregunta) + '</h3>' + codigo(x.codigo, x.lenguaje) +
+    '<div class="ops">' + x.opciones.map(function (o, j) {
+      var c = r >= 0 ? (o.ok ? ' ok' : j === r ? ' err' : '') : '';
+      if (r >= 0 && !c) return '';
+      return '<button class="op' + c + '" data-j="' + j + '"' + (r >= 0 ? ' disabled' : '') + '>' + md(o.t) + '</button>'; }).join('') + '</div>' + fb +
+    (fin ? '<div class="resumen on">Respondiste bien ' + bien + ' de ' + D.chequeo.length + '. ' + (bien === D.chequeo.length ? '¡Impecable! 🎉' : 'Repasá el manual en los temas donde dudaste. 💪') + '</div>' : '') + '</div>' +
+    navHTML(q === 0, puntosHTML(D.chequeo.length, q, 'Ir a la pregunta'), q === D.chequeo.length - 1 ? 'Ir al glosario 🃏' : 'Siguiente →');
+  pc.classList.toggle('compacto', false);
+  pc.classList.remove('mini');
+  if (desborda(pc)) pc.classList.add('compacto');
+  if (desborda(pc)) pc.classList.add('mini');
+  pc.scrollTop = 0;
+  Array.prototype.forEach.call(pc.querySelectorAll('.op'), function (b) {
+    b.onclick = function () { resp[q] = +b.dataset.j; anunciar(x.opciones[resp[q]].ok ? 'Bien' : 'No es así'); chequeo(); var s = pc.querySelector('#sig'); if (s) s.focus(); };
+  });
+  pc.querySelector('#ant').onclick = function () { q--; chequeo(true); };
+  pc.querySelector('#sig').onclick = function () { if (q < D.chequeo.length - 1) { q++; chequeo(true); } else { activar(tabs[2]); tabs[2].focus(); } };
+  Array.prototype.forEach.call(pc.querySelectorAll('.punto'), function (b) { b.onclick = function () { q = +b.dataset.i; chequeo(true); }; });
+  if (foco) pc.querySelector('h3').focus();
+}
+
+/* glosario: tantas tarjetas por página como entren */
+var pg = document.getElementById('p-glo'), filtro = 'todos', pag = 0, porPag = 0, gloSucio = true;
+function htmlGlo(lista, desde, n, paginas) {
+  return '<div class="glo-cab"><span>Tocá cada tarjeta para darla vuelta.</span><div class="filtros" role="group" aria-label="Filtrar términos">' +
+    [['todos', 'Todos (' + D.glosario.length + ')'], ['nuevo', '✨ Nuevos'], ['manual', '📖 Del manual']].map(function (f) {
+      return '<button class="filtro" data-f="' + f[0] + '" aria-pressed="' + (filtro === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div><div class="grilla">' +
+    lista.slice(desde, desde + n).map(function (t) {
+      return '<button class="tarjeta" aria-expanded="false" aria-label="' + esc(t.termino) + '. Tocá para ver la definición"><span class="tarjeta-in">' +
+        '<span class="cara f" aria-hidden="false"><span class="chip">' + (t.tipo === 'nuevo' ? '✨ Nuevo' : '📖 Del manual') + '</span><b>' + esc(t.termino) + '</b><small>Tocá para ver ↻</small></span>' +
+        '<span class="cara d" aria-hidden="true"><b>' + esc(t.termino) + '</b><span>' + md(t.definicion) + '</span><span class="ej">💡 ' + md(t.ejemplo) + '</span></span></span></button>';
+    }).join('') + '</div>' + navHTML(pag === 0, puntosHTML(paginas, pag, 'Ir a la página'), pag === paginas - 1 ? '🧩 Seguí con Practicá' : 'Siguiente →');
+}
+function lista() { return D.glosario.filter(function (t) { return filtro === 'todos' || t.tipo === filtro; }); }
+function caben() {
+  /* sin desbordes: ni la página ni el dorso de ninguna tarjeta */
+  if (desborda(pg)) return false;
+  return !Array.prototype.some.call(pg.querySelectorAll('.cara'), function (c) { return c.scrollHeight > c.clientHeight + 1; });
+}
+function paginarGlo() {
+  var L = lista();
+  pg.innerHTML = htmlGlo(L, 0, L.length, 1);
+  var cols = getComputedStyle(pg.querySelector('.grilla')).gridTemplateColumns.split(' ').length || 1;
+  porPag = Math.min(L.length, cols * 3);
+  function todasCaben(n) {
+    for (var d = 0; d < L.length; d += n) {
+      pg.innerHTML = htmlGlo(L, d, n, 2);
+      /* el dorso se mide girado, que es como se lee */
+      Array.prototype.forEach.call(pg.querySelectorAll('.tarjeta'), function (t) { t.classList.add('girada'); });
+      if (!caben()) return false;
+    }
+    return true;
+  }
+  while (porPag > 1 && !todasCaben(porPag)) porPag -= porPag > cols ? cols : 1;
+  porPag = Math.max(1, porPag);
+  gloSucio = false;
+}
+function glosario() {
+  if (gloSucio) paginarGlo();
+  var L = lista(), paginas = Math.max(1, Math.ceil(L.length / porPag));
+  if (pag > paginas - 1) pag = paginas - 1;
+  pg.innerHTML = htmlGlo(L, pag * porPag, porPag, paginas);
+  pg.classList.toggle('compacto', false);
+  if (!caben()) pg.classList.add('compacto');
+  Array.prototype.forEach.call(pg.querySelectorAll('.filtro'), function (b) { b.onclick = function () { filtro = b.dataset.f; pag = 0; gloSucio = true; glosario(); }; });
+  Array.prototype.forEach.call(pg.querySelectorAll('.tarjeta'), function (b) {
+    b.onclick = function () {
+      var g = b.classList.toggle('girada'); b.setAttribute('aria-expanded', g);
+      b.querySelector('.f').setAttribute('aria-hidden', g); b.querySelector('.d').setAttribute('aria-hidden', !g);
+      if (g) anunciar(b.querySelector('.d').textContent);
+    };
+  });
+  pg.querySelector('#ant').onclick = function () { pag--; glosario(); };
+  var sig = pg.querySelector('#sig');
+  if (pag === paginas - 1) sig.outerHTML = '<span class="fin">¿Listo? Seguí con 🧩 Practicá</span>';
+  else sig.onclick = function () { pag++; glosario(); };
+  Array.prototype.forEach.call(pg.querySelectorAll('.punto'), function (b) { b.onclick = function () { pag = +b.dataset.i; glosario(); }; });
+}
+
+/* se pinta al mostrarse (oculto no tiene altura) y se rearma si cambia el tamaño del marco */
+function pintarVisible() {
+  if (!pr.hidden) parada(); else if (!pc.hidden) chequeo(); else if (!pg.hidden) glosario();
+}
+var activarBase = activar;
+activar = function (t) { activarBase(t); pintarVisible(); };
+var espera;
+window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(function () { recSucio = gloSucio = true; pintarVisible(); }, 150); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { recSucio = gloSucio = true; pintarVisible(); });
+pintarVisible();
+})();
+</script>
+</body>
+</html>
