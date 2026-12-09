@@ -1,14 +1,24 @@
 import express from "express";
+import type { ClienteDb } from "../data/cliente.js";
 import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 
-export const app = express();
+export function crearApp(db: ClienteDb) {
+  const app = express();
 
-app.disable("x-powered-by");
-app.use(express.json());
+  app.disable("x-powered-by");
+  app.use(express.json());
 
-app.get("/salud", (_req, res) => {
-  return res.status(200).json({ estado: "ok" });
-});
+  app.get("/salud", async (_req, res, next) => {
+    try {
+      await db.query("SELECT 1");
+      return res.status(200).json({ estado: "ok" });
+    } catch (error) {
+      return next(error);
+    }
+  });
 
-app.use(rutaNoEncontrada);
-app.use(manejarErrores);
+  app.use(rutaNoEncontrada);
+  app.use(manejarErrores);
+
+  return app;
+}
