@@ -6,6 +6,7 @@ import { Encabezado } from "./sesion/Encabezado.js";
 import { GestionProductos } from "./productos/GestionProductos.js";
 import { Catalogo } from "./catalogo/Catalogo.js";
 import { Carrito } from "./carrito/Carrito.js";
+import { PedidosCooperativa } from "./pedidos/PedidosCooperativa.js";
 import { comprobarApi } from "./salud/saludSlice.js";
 
 export function App() {
@@ -35,7 +36,10 @@ export function App() {
             <Encabezado />
             <section className={styles.panel}>
               {usuario.rol === "cooperativa" ? (
-                <GestionProductos />
+                <>
+                  <GestionProductos />
+                  <PedidosCooperativa />
+                </>
               ) : (
                 <>
                   <Catalogo />
