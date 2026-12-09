@@ -245,6 +245,32 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Por qué: se rechazan nombre vacío, categoría vacía, precio negativo o no numérico y stock negativo o decimal antes de tocar la base.
 - Evidencia: `leerDatosProducto` en `api/src/servicios/productos.ts` y casos `400` en `api/tests/productos.test.ts`.
 
+## H7 - RF2 - Gestión de productos (frontend) (`feature/07-productos-front`)
+
+### 1. Token leído del estado de sesión en cada thunk
+
+- Decisión: aceptar
+- Por qué: el cliente HTTP exige `Authorization: Bearer`; el token vive en `state.sesion.token` y los thunks lo leen con `getState()` en lugar de guardarlo en otro slice.
+- Evidencia: `tokenDe` en `frontend/src/productos/productosSlice.ts`; los cuatro thunks rechazan con "No hay una sesión activa" si falta.
+
+### 2. Actualización local de la lista tras mutar
+
+- Decisión: aceptar
+- Por qué: POST y PUT devuelven el producto completo y DELETE devuelve 204; se actualiza el estado con esa respuesta en vez de volver a pedir `/mis-productos` (la baja lógica ya excluye el producto del listado).
+- Evidencia: `crearProducto.fulfilled` agrega, `editarProducto.fulfilled` reemplaza por `id` y `darDeBajaProducto.fulfilled` filtra por `id` en `productosSlice.ts`; tests del reducer cubren los tres casos.
+
+### 3. Formulario único para alta y edición con `key` para reiniciar
+
+- Decisión: ajustar
+- Por qué: un solo `FormularioProducto` recibe `producto` (null = alta); el padre lo monta con `key={editando?.id ?? "nuevo"}` para que el estado local se reinicie al cambiar de modo sin `useEffect`.
+- Evidencia: `GestionProductos.tsx` y `FormularioProducto.tsx`.
+
+### 4. jsdom aplica validación HTML5 nativa
+
+- Decisión: ajustar
+- Por qué: los tests que necesitaban probar la validación propia usaban `fireEvent.click`, pero jsdom bloquea el submit por `required`/`min` antes de llegar al `onSubmit`; se cambió a `fireEvent.submit` y el caso válido usa punto decimal (`type="number"` sanea la coma).
+- Evidencia: `FormularioProducto.test.tsx`; en navegador real ambas validaciones conviven (nativa primero, propia después).
+
 ## H8 - RF3 - Confirmar pedido (API) (`feature/08-pedidos-api`)
 
 ### 1. Validación y cálculo en servidor dentro de transacción
