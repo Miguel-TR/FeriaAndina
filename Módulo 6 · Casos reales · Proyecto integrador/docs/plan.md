@@ -18,8 +18,8 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | Historia | Rama | Estado |
 | --- | --- | --- |
 | H0 · Base del proyecto | `feature/00-base-proyecto` | Fusionada (PR #2) |
-| H1 · CI con GitHub Actions | `feature/01-ci` | En revisión |
-| H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | Pendiente |
+| H1 · CI con GitHub Actions | `feature/01-ci` | Fusionada (PR #3 y #4) |
+| H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | En revisión |
 | H3 · RF1 · Login y roles (API) | `feature/03-login-api` | Pendiente |
 | H4 · RF1 · Login y sesión (frontend) | `feature/04-login-front` | Pendiente |
 | H5 · Catálogo público (API) | `feature/05-catalogo-api` | Pendiente |
@@ -39,12 +39,12 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | --- | --- |
 | Ubicación | Carpeta del Módulo 6, con `api/`, `frontend/` y `docs/` |
 | Capas de la API | `api/src/rutas/` (HTTP), `api/src/servicios/` (reglas), `api/data/` (datos y acceso) |
-| Base de datos | PostgreSQL embebido (PGlite) detrás de la interfaz `ClienteDb`: SQL de PostgreSQL real en memoria o en archivo, sin servidor ni Docker en desarrollo, en GitHub Actions ni en la prueba en carpeta limpia. Única dependencia nueva, a verificar en H2 con una versión publicada hace al menos 7 días |
+| Base de datos | PostgreSQL embebido (PGlite) detrás de la interfaz `ClienteDb`: SQL de PostgreSQL real en memoria o en archivo, sin servidor ni Docker en desarrollo, en GitHub Actions ni en la prueba en carpeta limpia. Única dependencia nueva: versión `0.5.17` fijada exacta (PostgreSQL 18.7), verificada en H2 |
 | Rutas | Sin prefijo `/api` (`/productos`, `/pedidos`) |
 | JSON | `camelCase` en la API, `snake_case` en la base |
 | Errores | Siempre `{ "error": "mensaje" }`; orden 400 -> 401 -> 403 -> 404 -> 409; 500 sin detalles internos |
 | Rol equivocado | 403 (la acción no corresponde a su rol) |
-| Sesión | Token opaco aleatorio guardado en la tabla `sesiones`; contraseñas con `scrypt` de `node:crypto` |
+| Sesión | Token opaco aleatorio; en la tabla `sesiones` se guarda su SHA-256, no el token. Contraseñas con `scrypt` de `node:crypto` |
 | Identidad | `cooperativa_id` y `comprador_id` salen siempre del token, nunca del body ni de la query |
 | Pertenencia (A01) | Toda lectura o mutación privada filtra por el `cooperativa_id` del usuario; recurso ajeno responde 404 |
 | Estados | `recibido`, `preparado`, `entregado`; solo avanza de a un paso |

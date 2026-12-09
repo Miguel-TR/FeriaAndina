@@ -59,6 +59,42 @@ Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
 - Decisión: 🟢 aceptar
 - Por qué: el workflow solo necesita leer el repositorio (`permissions: contents: read`), no usa secretos y no tiene `|| true` ni `continue-on-error`: si falla lint, tests o build, el PR queda en rojo.
 
+## H2 · Base de datos y acceso a datos (`feature/02-base-de-datos`)
+
+### 1. Instalar la última versión de PGlite
+
+- Decisión: 🟡 ajustar
+- Por qué: la última (`0.6.3`) tenía un día y la línea 0.6 cambió a PostgreSQL 19.0 con tres parches en dos semanas. Se eligió `0.5.17` (20 días, PostgreSQL 18.7), fijada sin `^`.
+- Evidencia: fechas de `npm view`, licencia Apache-2.0, cero dependencias, sin scripts de instalación, sin avisos de seguridad en el repositorio y `npm audit` en 0 antes y después de instalar.
+
+### 2. Guardar el token de sesión en la tabla `sesiones`
+
+- Decisión: 🟡 ajustar
+- Por qué: quien pudiera leer la base podría usar las sesiones activas. Se guarda el SHA-256 del token (`token_hash`) y la ruta comparará hashes.
+
+### 3. Código de error esperado para `ON DELETE RESTRICT`
+
+- Decisión: 🔴 descartar
+- Por qué: los tests de borrado esperaban `23503` (violación de clave foránea). PostgreSQL 18 responde `23001` (`restrict_violation`) cuando la clave es `RESTRICT`. Los tres tests fallaron en la primera corrida.
+- Qué cambié: los tests de borrado esperan `23001`; los de inserción con referencia inexistente siguen esperando `23503`.
+
+### 4. Chequeo de tipos de la API con los tipos de PGlite
+
+- Decisión: 🟡 ajustar
+- Por qué: los tipos de PGlite referencian `Emscripten` y el lint fallaba dentro de `node_modules`. La alternativa era sumar `@types/emscripten`, otra dependencia.
+- Qué cambié: `skipLibCheck: true` en `api/tsconfig.json`, igual que ya tenía el frontend. El código propio se sigue revisando en modo estricto.
+
+### 5. Una base nueva por test
+
+- Decisión: 🟡 ajustar
+- Por qué: crear una instancia de PGlite por test es lento. El ayudante `api/tests/ayudas/base.ts` crea una base por archivo de tests y antes de cada test vacía las tablas y recarga la semilla.
+- Evidencia: 67 tests de la API en unos 15 segundos.
+
+### 6. Exportar `app` como en el Módulo 3
+
+- Decisión: 🟡 ajustar
+- Por qué: con un `app` único todos los tests compartirían la misma base. `api/src/app.ts` exporta `crearApp(db)` y `GET /salud` consulta la base.
+
 ## Mantenimiento · Actualización de Vitest (`feature/01-actualizar-vitest`)
 
 ### 1. `npm audit fix --force` sugerido por npm
@@ -78,7 +114,13 @@ Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
 Qué rompí a propósito y qué test falló:
 
 ```text
-Completar en cada historia.
+H2
+Rompí: en api/data/esquema.sql quité el CHECK (stock >= 0) de productos.
+Regla: el stock nunca puede quedar negativo, aunque falle la validación del servicio.
+Falló: "rechaza stock negativo" (esquema.test.ts) y
+       "revierte todo si una sentencia viola una restricción" (cliente.test.ts).
+       Resultado: 2 fallidos | 65 aprobados (67).
+Luego restauré la restricción y la suite volvió a 67 aprobados.
 ```
 
 ## Lo que sumaría al AGENTS.md

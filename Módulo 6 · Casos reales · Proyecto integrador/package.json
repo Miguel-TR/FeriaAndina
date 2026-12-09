@@ -17,7 +17,8 @@
     "lint:api": "node node_modules/typescript/bin/tsc --noEmit -p api/tsconfig.json",
     "lint:frontend": "node node_modules/typescript/bin/tsc --noEmit -p frontend/tsconfig.json",
     "build": "npm run build:api && npm run build:frontend",
-    "build:api": "node node_modules/typescript/bin/tsc -p api/tsconfig.build.json",
+    "build:api": "node node_modules/typescript/bin/tsc -p api/tsconfig.build.json && node api/scripts/copiar-datos.mjs",
+    "db:reset": "node node_modules/tsx/dist/cli.mjs api/data/reiniciar.ts",
     "build:frontend": "node node_modules/vite/bin/vite.js build --config frontend/vite.config.ts"
   },
   "devDependencies": {

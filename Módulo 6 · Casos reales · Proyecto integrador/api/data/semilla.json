@@ -1,0 +1,30 @@
+{
+  "cooperativas": [
+    { "nombre": "Manos de la Quebrada", "localidad": "Tilcara" },
+    { "nombre": "Sabores del Valle", "localidad": "El Carmen" },
+    { "nombre": "Textiles del Norte", "localidad": "Abra Pampa" },
+    { "nombre": "Raíces del Monte", "localidad": "San Pedro" }
+  ],
+  "usuarios": [
+    { "email": "quebrada@feriaandina.example", "nombre": "Manos de la Quebrada", "clave": "feria-demo-2026", "rol": "cooperativa", "cooperativa": "Manos de la Quebrada" },
+    { "email": "valle@feriaandina.example", "nombre": "Sabores del Valle", "clave": "feria-demo-2026", "rol": "cooperativa", "cooperativa": "Sabores del Valle" },
+    { "email": "norte@feriaandina.example", "nombre": "Textiles del Norte", "clave": "feria-demo-2026", "rol": "cooperativa", "cooperativa": "Textiles del Norte" },
+    { "email": "monte@feriaandina.example", "nombre": "Raíces del Monte", "clave": "feria-demo-2026", "rol": "cooperativa", "cooperativa": "Raíces del Monte" },
+    { "email": "ana@feriaandina.example", "nombre": "Ana Gómez", "clave": "feria-demo-2026", "rol": "comprador", "cooperativa": null },
+    { "email": "bruno@feriaandina.example", "nombre": "Bruno Díaz", "clave": "feria-demo-2026", "rol": "comprador", "cooperativa": null }
+  ],
+  "productos": [
+    { "cooperativa": "Manos de la Quebrada", "nombre": "Miel de monte", "categoria": "Almacén", "precio": 1200, "stock": 8 },
+    { "cooperativa": "Manos de la Quebrada", "nombre": "Quinoa", "categoria": "Almacén", "precio": 850, "stock": 10 },
+    { "cooperativa": "Sabores del Valle", "nombre": "Cerámica artesanal", "categoria": "Artesanías", "precio": 2000, "stock": 0 },
+    { "cooperativa": "Sabores del Valle", "nombre": "Dulce de cayote", "categoria": "Almacén", "precio": 1450, "stock": 12 },
+    { "cooperativa": "Textiles del Norte", "nombre": "Poncho de lana", "categoria": "Textil", "precio": 45000, "stock": 3 },
+    { "cooperativa": "Textiles del Norte", "nombre": "Chal tejido", "categoria": "Textil", "precio": 28000, "stock": 5 },
+    { "cooperativa": "Raíces del Monte", "nombre": "Canasto de junco", "categoria": "Artesanías", "precio": 6200, "stock": 7 },
+    { "cooperativa": "Raíces del Monte", "nombre": "Jabón de hierbas", "categoria": "Cuidado personal", "precio": 1900, "stock": 20 },
+    { "cooperativa": "Manos de la Quebrada", "nombre": "Harina de algarroba", "categoria": "Almacén", "precio": 2300, "stock": 15 },
+    { "cooperativa": "Sabores del Valle", "nombre": "Taza pintada a mano", "categoria": "Artesanías", "precio": 7800, "stock": 4 },
+    { "cooperativa": "Textiles del Norte", "nombre": "Bufanda de alpaca", "categoria": "Textil", "precio": 18500, "stock": 6 },
+    { "cooperativa": "Raíces del Monte", "nombre": "Vela de jarilla", "categoria": "Cuidado personal", "precio": 3200, "stock": 9 }
+  ]
+}

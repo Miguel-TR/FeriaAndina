@@ -11,11 +11,11 @@ servers:
 paths:
   /salud:
     get:
-      summary: Indica si la API está en funcionamiento
+      summary: Indica si la API y su base de datos están en funcionamiento
       operationId: obtenerSalud
       responses:
         "200":
-          description: La API responde.
+          description: La API responde y pudo consultar la base de datos.
           content:
             application/json:
               schema:
