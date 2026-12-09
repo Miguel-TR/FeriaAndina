@@ -177,52 +177,73 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 1.
 2.
 
-## H4 - RF1 - Login y sesion (frontend) (eature/04-login-front)
+## H4 - RF1 - Login y sesión (frontend) (`feature/04-login-front`)
 
-### 1. Token de sesion solo en memoria (Redux)
+### 1. Token de sesión solo en memoria (Redux)
 
-- Decision: aceptar (MVP)
-- Por que: el alcance de H4 pide sesion en frontend segun rol; persistir token en storage amplia superficie (XSS/limpieza) y no esta en la historia.
-- Evidencia: rontend/src/sesion/sesionSlice.ts guarda 	oken/usuario en estado; al recargar se vuelve a anonima.
+- Decisión: aceptar (MVP)
+- Por qué: el alcance de H4 pide sesión en frontend según rol; persistir token en storage amplía superficie (XSS/limpieza) y no está en la historia.
+- Evidencia: `frontend/src/sesion/sesionSlice.ts` guarda `token`/usuario en estado; al recargar se vuelve a anónima.
 
 ### 2. Logout falla en red
 
-- Decision: ajustar
-- Por que: si el POST /auth/logout falla por red, bloquear al usuario en estado autenticado degrada la UX y no recupera la sesion del servidor.
-- Que cambio: cerrarSesion.rejected limpia token/usuario localmente igual que el caso exitoso.
-- Evidencia: test "limpia la sesion aunque el logout falle en la red" en rontend/src/sesion/sesionSlice.test.ts.
+- Decisión: ajustar
+- Por qué: si el POST /auth/logout falla por red, bloquear al usuario en estado autenticado degrada la UX y no recupera la sesión del servidor.
+- Qué cambió: cerrarSesion.rejected limpia token/usuario localmente igual que el caso exitoso.
+- Evidencia: test "limpia la sesión aunque el logout falle en la red" en `frontend/src/sesion/sesionSlice.test.ts`.
 
 ### 3. Proxy de Vite por rutas concretas
 
-- Decision: ajustar
-- Por que: la API no usa prefijo /api; un proxy unico no aplica. Se listaron rutas conocidas (/salud, /auth, /cooperativas, /productos, /mis-productos, /pedidos, /panel) para evitar capturar rutas futuras del frontend.
-- Evidencia: rontend/vite.config.ts.
+- Decisión: ajustar
+- Por qué: la API no usa prefijo /api; un proxy único no aplica. Se listaron rutas conocidas (/salud, /auth, /cooperativas, /productos, /mis-productos, /pedidos, /panel) para evitar capturar rutas futuras del frontend.
+- Evidencia: `frontend/vite.config.ts`.
 
 ### 4. Error de login visible y accesible
 
-- Decision: aceptar
-- Por que: cumple la historia y la regla de HTML accesible.
-- Evidencia: rontend/src/sesion/Login.tsx muestra error con ole="alert"; test "muestra el error de la API con role alert" en rontend/src/sesion/Login.test.tsx.
+- Decisión: aceptar
+- Por qué: cumple la historia y la regla de HTML accesible.
+- Evidencia: `frontend/src/sesion/Login.tsx` muestra error con `role="alert"`; test "muestra el error de la API con role alert" en `frontend/src/sesion/Login.test.tsx`.
 
-## H5 - Catalogo publico (API) (eature/05-catalogo-api)
+## H5 - Catálogo público (API) (`feature/05-catalogo-api`)
 
-### 1. Paginacion y validacion en la puerta
+### 1. Paginación y validación en la puerta
 
-- Decision: ajustar
-- Por que: cooperativaId y pagina vienen de query string; se validan como enteros positivos antes de consultar. cooperativaId es obligatorio; pagina por defecto 1.
-- Evidencia: tests "rechaza cuando falta cooperativaId", "rechaza cooperativaId invalido" y "rechaza pagina invalida" en pi/tests/catalogo.test.ts.
+- Decisión: ajustar
+- Por qué: cooperativaId y pagina vienen de query string; se validan como enteros positivos antes de consultar. cooperativaId es obligatorio; pagina por defecto 1.
+- Evidencia: tests "rechaza cuando falta cooperativaId", "rechaza cooperativaId invalido" y "rechaza pagina invalida" en `api/tests/catalogo.test.ts`.
 
-### 2. Solo productos activos y columnas del catalogo
+### 2. Solo productos activos y columnas del catálogo
 
-- Decision: aceptar
-- Por que: el catalogo publico no debe exponer productos dados de baja ni columnas internas.
-- Evidencia: consulta filtra ctivo = true AND cooperativa_id =  y selecciona solo id, nombre, precio, stock, categoria (pi/data/productos.ts); test "excluye productos inactivos".
+- Decisión: aceptar
+- Por qué: el catálogo público no debe exponer productos dados de baja ni columnas internas.
+- Evidencia: consulta filtra `activo = true AND cooperativa_id = $1` y selecciona solo id, nombre, precio, stock, categoria (`api/data/productos.ts`); test "excluye productos inactivos".
 
-### 3. SQL parametrizado y total de paginas consistente
+### 3. SQL parametrizado y total de páginas consistente
 
-- Decision: aceptar
-- Por que: evita concatenar input y mantiene contrato de paginacion estable.
-- Evidencia: consultas con parametros $n y COUNT(*) OVER() en pi/data/cooperativas.ts y pi/data/productos.ts; test de paginacion con 	otal/	otalPaginas.
+- Decisión: aceptar
+- Por qué: evita concatenar input y mantiene contrato de paginación estable.
+- Evidencia: consultas con parámetros $n y COUNT(*) OVER() en `api/data/cooperativas.ts` y `api/data/productos.ts`; test de paginación con `total`/`totalPaginas`.
+
+
+## H6 - RF2 - ABM de productos (API) (`feature/06-productos-api`)
+
+### 1. Mutaciones acotadas a la cooperativa autenticada
+
+- Decisión: aceptar
+- Por qué: evita que una cooperativa edite o dé de baja productos de otra; el `cooperativaId` sale siempre del token y las consultas filtran por `cooperativa_id`.
+- Evidencia: `WHERE id = $1 AND cooperativa_id = $2 AND activo = true` en `api/data/productos.ts`; tests A01 con 404 y producto intacto.
+
+### 2. Baja lógica y catálogo consistente
+
+- Decisión: aceptar
+- Por qué: la baja marca `activo = false` y el producto deja de aparecer en `GET /productos` y `GET /mis-productos` sin perder el histórico.
+- Evidencia: `darDeBajaProducto` en `api/data/productos.ts` y tests de baja lógica en `api/tests/productos.test.ts`.
+
+### 3. Validación en la puerta
+
+- Decisión: aceptar
+- Por qué: se rechazan nombre vacío, categoría vacía, precio negativo o no numérico y stock negativo o decimal antes de tocar la base.
+- Evidencia: `leerDatosProducto` en `api/src/servicios/productos.ts` y casos `400` en `api/tests/productos.test.ts`.
 
 ## H8 - RF3 - Confirmar pedido (API) (`feature/08-pedidos-api`)
 

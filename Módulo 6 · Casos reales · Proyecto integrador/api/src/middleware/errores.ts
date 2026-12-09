@@ -1,4 +1,4 @@
-﻿import type { NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { ErrorDeDominio } from "../dominio/errores.js";
 
 function esJsonInvalido(error: unknown): boolean {

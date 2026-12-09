@@ -1,0 +1,265 @@
+# Bit�cora � Proyecto integrador Feria Andina
+
+Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
+=� aceptar / =� ajustar / =4 descartar.
+
+## Herramienta usada
+
+- Herramienta o agente: Devin CLI (modo Plan para el diagn�stico y el plan; modo Code para implementar).
+- Reglas: `AGENTS.md` de esta carpeta.
+
+## H0 � Base del proyecto (`feature/00-base-proyecto`)
+
+### 1. Reutilizar la estructura del M�dulo 3 (workspaces `api` + `frontend`)
+
+- Decisi�n: =� aceptar
+- Por qu�: ya separa rutas, servicios y datos, y trae Vitest, Supertest y Testing Library configurados. Se us� el mismo `package-lock.json` como punto de partida para no cambiar de versiones.
+- Qu� cambi�: nombres de los paquetes, script `build` (no exist�a) y `dev:api` con recarga.
+
+### 2. Manejador de errores de Express copiado del proyecto base original
+
+- Decisi�n: =� ajustar
+- Por qu�: en el M�dulo 3 el manejador original ten�a tres argumentos y Express no lo ejecutaba. Ac� nace con cuatro, en `api/src/middleware/errores.ts`, y adem�s responde 400 ante JSON inv�lido y 404 en rutas inexistentes, siempre con `{ error }`.
+- Evidencia: tests "responde 500 gen�rico sin exponer detalles internos", "responde 400 ... si el cuerpo no es JSON v�lido" y "responde 404 ... en una ruta inexistente" en `api/tests/salud.test.ts`.
+
+### 3. Store de Redux compartido entre tests
+
+- Decisi�n: =4 descartar
+- Por qu�: el M�dulo 3 exportaba un �nico `store` y los tests de componentes lo compart�an, as� que el estado de un test pod�a filtrarse al siguiente.
+- Qu� cambi�: `frontend/src/store.ts` exporta `crearStore()`; cada test crea el suyo.
+
+### 4. Pantalla inicial que solo renderiza un t�tulo
+
+- Decisi�n: =� ajustar
+- Por qu�: un test de solo render no prueba nada (regla de `AGENTS.md`). `App` consulta `GET /salud` con un thunk que maneja carga, �xito y error.
+- Evidencia: `frontend/src/App.test.tsx` cubre API conectada, sin red, respuesta con error y respuesta con forma inesperada.
+
+## H1 � CI con GitHub Actions (`feature/01-ci`)
+
+### 1. Workflow de CI del manual del M�dulo 5
+
+- Decisi�n: =� ajustar
+- Por qu�: el ejemplo asume que el proyecto est� en la ra�z del repositorio. Ac� vive en la carpeta del M�dulo 6, as� que sin `working-directory` y `cache-dependency-path` el `npm ci` no encuentra el `package-lock.json`.
+- Qu� cambi�: `defaults.run.working-directory` y la ruta del lock para la cach�, ambas entre comillas porque el nombre de la carpeta tiene espacios, tildes y `�`.
+
+### 2. Nombre del job y comentarios del workflow
+
+- Decisi�n: =� ajustar
+- Por qu�: la primera versi�n llamaba `verificar` al job y no explicaba los pasos. La consigna pide el job `test` y un comentario breve por paso.
+- Qu� cambi�: el identificador del job pas� a `test` y cada bloque tiene su comentario. Se mantuvo `name: Lint, tests y build`, porque es el nombre del check que exige la regla de protecci�n de `main`.
+
+### 3. Versiones de las acciones
+
+- Decisi�n: =� aceptar
+- Por qu�: `actions/checkout@v7` y `actions/setup-node@v7` son las del manual; se comprob� contra las etiquetas publicadas en los repositorios oficiales que `v7` es la �ltima versi�n mayor de las dos.
+- Evidencia: `git ls-remote --tags` sobre `github.com/actions/checkout` y `github.com/actions/setup-node`.
+
+### 4. Permisos, secretos y fallas silenciosas
+
+- Decisi�n: =� aceptar
+- Por qu�: el workflow solo necesita leer el repositorio (`permissions: contents: read`), no usa secretos y no tiene `|| true` ni `continue-on-error`: si falla lint, tests o build, el PR queda en rojo.
+
+## H2 � Base de datos y acceso a datos (`feature/02-base-de-datos`)
+
+### 1. Instalar la �ltima versi�n de PGlite
+
+- Decisi�n: =� ajustar
+- Por qu�: la �ltima (`0.6.3`) ten�a un d�a y la l�nea 0.6 cambi� a PostgreSQL 19.0 con tres parches en dos semanas. Se eligi� `0.5.17` (20 d�as, PostgreSQL 18.7), fijada sin `^`.
+- Evidencia: fechas de `npm view`, licencia Apache-2.0, cero dependencias, sin scripts de instalaci�n, sin avisos de seguridad en el repositorio y `npm audit` en 0 antes y despu�s de instalar.
+
+### 2. Guardar el token de sesi�n en la tabla `sesiones`
+
+- Decisi�n: =� ajustar
+- Por qu�: quien pudiera leer la base podr�a usar las sesiones activas. Se guarda el SHA-256 del token (`token_hash`) y la ruta comparar� hashes.
+
+### 3. C�digo de error esperado para `ON DELETE RESTRICT`
+
+- Decisi�n: =4 descartar
+- Por qu�: los tests de borrado esperaban `23503` (violaci�n de clave for�nea). PostgreSQL 18 responde `23001` (`restrict_violation`) cuando la clave es `RESTRICT`. Los tres tests fallaron en la primera corrida.
+- Qu� cambi�: los tests de borrado esperan `23001`; los de inserci�n con referencia inexistente siguen esperando `23503`.
+
+### 4. Chequeo de tipos de la API con los tipos de PGlite
+
+- Decisi�n: =� ajustar
+- Por qu�: los tipos de PGlite referencian `Emscripten` y el lint fallaba dentro de `node_modules`. La alternativa era sumar `@types/emscripten`, otra dependencia.
+- Qu� cambi�: `skipLibCheck: true` en `api/tsconfig.json`, igual que ya ten�a el frontend. El c�digo propio se sigue revisando en modo estricto.
+
+### 5. Una base nueva por test
+
+- Decisi�n: =� ajustar
+- Por qu�: crear una instancia de PGlite por test es lento. El ayudante `api/tests/ayudas/base.ts` crea una base por archivo de tests y antes de cada test vac�a las tablas y recarga la semilla.
+- Evidencia: 67 tests de la API en unos 15 segundos.
+
+### 6. Exportar `app` como en el M�dulo 3
+
+- Decisi�n: =� ajustar
+- Por qu�: con un `app` �nico todos los tests compartir�an la misma base. `api/src/app.ts` exporta `crearApp(db)` y `GET /salud` consulta la base.
+
+## H3 � RF1 � Login y roles en la API (`feature/03-login-api`)
+
+### 1. Responder distinto seg�n falle el email o la clave
+
+- Decisi�n: =4 descartar
+- Por qu�: un mensaje como "usuario no encontrado" le confirma a cualquiera qu� emails est�n registrados. La API responde siempre `401 { "error": "Credenciales inv�lidas" }`, tambi�n para un usuario inactivo.
+- Qu� cambi�: adem�s del mensaje, el servicio verifica la clave contra un hash se�uelo cuando el email no existe, para que el tiempo de respuesta tampoco delate si el email est� registrado.
+- Evidencia: test "responde el mismo 401 ante..." con clave incorrecta, email inexistente e intentos de inyecci�n. El tiempo de respuesta no tiene test.
+
+### 2. Token de sesi�n
+
+- Decisi�n: =� aceptar
+- Por qu�: token opaco de 32 bytes de `crypto.randomBytes`; en la base se guarda su SHA-256. La sesi�n dura 8 horas y la vigencia se compara en la consulta (`vence_en > now()`).
+- Evidencia: tests "guarda en la base el hash del token y no el token" y "no acepta el hash guardado en la base como si fuera el token".
+
+### 3. Mensajes distintos para token ausente, inv�lido y vencido
+
+- Decisi�n: =� ajustar
+- Por qu�: distinguir "vencido" de "inexistente" le dice a quien prueba tokens cu�les existieron. `autenticar` responde el mismo `401 { "error": "Sesi�n inv�lida o vencida" }` en los tres casos, con `WWW-Authenticate: Bearer`.
+
+### 4. `403` para rol equivocado
+
+- Decisi�n: =� aceptar
+- Por qu�: es la decisi�n del plan. Sin sesi�n se responde `401`; con sesi�n y rol incorrecto, `403`. El `404` queda para recursos de otra cooperativa (H6 y H10).
+- Evidencia: tests de `exigirRol`, incluido "responde 401, y no 403, si no hay sesi�n".
+
+### 5. Validaci�n del cuerpo del login
+
+- Decisi�n: =� ajustar
+- Por qu�: validar solo "que vengan los campos" dejaba pasar n�meros, objetos, listas y claves enormes que obligan a calcular `scrypt` sobre textos gigantes.
+- Qu� cambi�: `email` debe ser texto con formato de email y hasta 254 caracteres; `clave`, texto de 1 a 200. Se responde `400` antes de tocar la base.
+
+### 6. Campo `clave` y no `password`
+
+- Decisi�n: =� aceptar
+- Por qu�: los nombres del dominio van en espa�ol (regla de `AGENTS.md`) y coincide con `clave_hash` de la base.
+
+### Pendiente conocido
+
+- No hay l�mite de intentos de login por IP o por usuario. Hacerlo bien requiere guardar los intentos o sumar una dependencia; queda fuera del MVP.
+
+## Mantenimiento � Actualizaci�n de Vitest (`feature/01-actualizar-vitest`)
+
+### 1. `npm audit fix --force` sugerido por npm
+
+- Decisi�n: =� ajustar
+- Por qu�: `npm audit` reportaba 6 vulnerabilidades (2 cr�ticas, 1 alta, 3 moderadas) en `tinypool`, `esbuild` y `@vitest/mocker`, todas tra�das por Vitest 2 y solo en herramientas de desarrollo. El arreglo es un salto mayor de versi�n, as� que se hizo a mano y en una rama propia en lugar de forzarlo.
+- Qu� cambi�: `vitest` de `^2.1.0` a `^5.1.2` en `api` y `frontend` (versi�n publicada el 25/11/2026, compatible con Vite 6.4 y Node 24). No hizo falta tocar tests ni configuraci�n.
+- Evidencia: `npm audit` pasa a 0 vulnerabilidades; `npm ci`, `npm run lint`, `npm test` (5 + 4) y `npm run build` en verde.
+
+### 2. `vitest.config.ts` fuera del chequeo de tipos del frontend
+
+- Decisi�n: =� aceptar (se revierte el ajuste de H0)
+- Por qu�: en H0 hubo que excluirlo porque Vitest 2 tra�a su propia copia de Vite con tipos incompatibles. Vitest 5 usa el Vite del proyecto, as� que el archivo vuelve a estar incluido en `frontend/tsconfig.json` y el lint lo revisa.
+
+## Prueba de los tests
+
+Qu� romp� a prop�sito y qu� test fall�:
+
+```text
+H2
+Romp�: en api/data/esquema.sql quit� el CHECK (stock >= 0) de productos.
+Regla: el stock nunca puede quedar negativo, aunque falle la validaci�n del servicio.
+Fall�: "rechaza stock negativo" (esquema.test.ts) y
+       "revierte todo si una sentencia viola una restricci�n" (cliente.test.ts).
+       Resultado: 2 fallidos | 65 aprobados (67).
+Luego restaur� la restricci�n y la suite volvi� a 67 aprobados.
+
+H3
+Romp�: en api/data/sesiones.ts quit� "AND s.vence_en > now()" de la consulta
+       que busca el usuario de una sesi�n.
+Regla: una sesi�n vencida no autentica a nadie.
+Fall�: "responde 401 si la sesi�n venci�" (auth.test.ts).
+       Resultado: 1 fallido | 46 aprobados (47).
+Luego restaur� la condici�n y el archivo volvi� a 47 aprobados.
+```
+
+## Lo que sumar�a al AGENTS.md
+
+1.
+2.
+
+## H4 - RF1 - Login y sesion (frontend) (eature/04-login-front)
+
+### 1. Token de sesion solo en memoria (Redux)
+
+- Decision: aceptar (MVP)
+- Por que: el alcance de H4 pide sesion en frontend segun rol; persistir token en storage amplia superficie (XSS/limpieza) y no esta en la historia.
+- Evidencia: rontend/src/sesion/sesionSlice.ts guarda 	oken/usuario en estado; al recargar se vuelve a anonima.
+
+### 2. Logout falla en red
+
+- Decision: ajustar
+- Por que: si el POST /auth/logout falla por red, bloquear al usuario en estado autenticado degrada la UX y no recupera la sesion del servidor.
+- Que cambio: cerrarSesion.rejected limpia token/usuario localmente igual que el caso exitoso.
+- Evidencia: test "limpia la sesion aunque el logout falle en la red" en rontend/src/sesion/sesionSlice.test.ts.
+
+### 3. Proxy de Vite por rutas concretas
+
+- Decision: ajustar
+- Por que: la API no usa prefijo /api; un proxy unico no aplica. Se listaron rutas conocidas (/salud, /auth, /cooperativas, /productos, /mis-productos, /pedidos, /panel) para evitar capturar rutas futuras del frontend.
+- Evidencia: rontend/vite.config.ts.
+
+### 4. Error de login visible y accesible
+
+- Decision: aceptar
+- Por que: cumple la historia y la regla de HTML accesible.
+- Evidencia: rontend/src/sesion/Login.tsx muestra error con ole="alert"; test "muestra el error de la API con role alert" en rontend/src/sesion/Login.test.tsx.
+
+## H5 - Catalogo publico (API) (eature/05-catalogo-api)
+
+### 1. Paginacion y validacion en la puerta
+
+- Decision: ajustar
+- Por que: cooperativaId y pagina vienen de query string; se validan como enteros positivos antes de consultar. cooperativaId es obligatorio; pagina por defecto 1.
+- Evidencia: tests "rechaza cuando falta cooperativaId", "rechaza cooperativaId invalido" y "rechaza pagina invalida" en pi/tests/catalogo.test.ts.
+
+### 2. Solo productos activos y columnas del catalogo
+
+- Decision: aceptar
+- Por que: el catalogo publico no debe exponer productos dados de baja ni columnas internas.
+- Evidencia: consulta filtra ctivo = true AND cooperativa_id =  y selecciona solo id, nombre, precio, stock, categoria (pi/data/productos.ts); test "excluye productos inactivos".
+
+### 3. SQL parametrizado y total de paginas consistente
+
+- Decision: aceptar
+- Por que: evita concatenar input y mantiene contrato de paginacion estable.
+- Evidencia: consultas con parametros $n y COUNT(*) OVER() en pi/data/cooperativas.ts y pi/data/productos.ts; test de paginacion con 	otal/	otalPaginas.
+
+## H6 - RF2 - ABM de productos (API) (`feature/06-productos-api`)
+
+### 1. Mutaciones acotadas a la cooperativa autenticada
+
+- Decisi�n: aceptar
+- Por qu�: evita que una cooperativa edite o d� de baja productos de otra; el `cooperativaId` sale siempre del token y las consultas filtran por `cooperativa_id`.
+- Evidencia: `WHERE id = $1 AND cooperativa_id = $2 AND activo = true` en `api/data/productos.ts`; tests A01 con 404 y producto intacto.
+
+### 2. Baja l�gica y cat�logo consistente
+
+- Decisi�n: aceptar
+- Por qu�: la baja marca `activo = false` y el producto deja de aparecer en `GET /productos` y `GET /mis-productos` sin perder el hist�rico.
+- Evidencia: `darDeBajaProducto` en `api/data/productos.ts` y tests de baja l�gica en `api/tests/productos.test.ts`.
+
+### 3. Validaci�n en la puerta
+
+- Decisi�n: aceptar
+- Por qu�: se rechazan nombre vac�o, categor�a vac�a, precio negativo o no num�rico y stock negativo o decimal antes de tocar la base.
+- Evidencia: `leerDatosProducto` en `api/src/servicios/productos.ts` y casos `400` en `api/tests/productos.test.ts`.
+
+## H8 - RF3 - Confirmar pedido (API) (`feature/08-pedidos-api`)
+
+### 1. Validaci�n y c�lculo en servidor dentro de transacci�n
+
+- Decisi�n: aceptar
+- Por qu�: el total y los precios deben salir de la BD vigente; se valida forma en ruta (`items` no vac�o, enteros > 0, sin `productoId` duplicados) y reglas de negocio en servicio/transacci�n.
+- Evidencia: `api/src/rutas/pedidos.ts`, `api/src/servicios/pedidos.ts`, `api/tests/pedidos.test.ts`.
+
+### 2. Descuento at�mico de stock y rollback ante conflicto
+
+- Decisi�n: aceptar
+- Por qu�: evita sobreventa y deja estado consistente ante stock insuficiente, producto inactivo/inexistente o mezcla de cooperativas.
+- Evidencia: `UPDATE ... WHERE activo = true AND stock >= $1` y verificaci�n de filas afectadas en `api/data/pedidos.ts`; tests 409 con stock intacto y sin pedido creado.
+
+### 3. Control de acceso por pertenencia
+
+- Decisi�n: aceptar
+- Por qu�: comprador/cooperativa solo ven sus pedidos; recurso ajeno no se revela.
+- Evidencia: filtros por `comprador_id`/`cooperativa_id` en `api/data/pedidos.ts` y test "devuelve 404 al consultar pedido ajeno".

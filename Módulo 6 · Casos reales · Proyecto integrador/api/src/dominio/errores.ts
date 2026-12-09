@@ -1,4 +1,4 @@
-﻿export class ErrorDeDominio extends Error {
+export class ErrorDeDominio extends Error {
   readonly estado: number;
 
   constructor(mensaje: string, estado: number) {

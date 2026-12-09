@@ -12,6 +12,7 @@ tags:
   - name: Estado
   - name: Autenticación
   - name: Catálogo
+  - name: Productos
   - name: Pedidos
 paths:
   /salud:
@@ -307,6 +308,167 @@ paths:
                 error: Pedido no encontrado
         "500":
           $ref: "#/components/responses/ErrorInterno"
+    post:
+      tags: [Productos]
+      summary: Crea un producto para la cooperativa autenticada
+      operationId: crearProducto
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosProducto"
+            example:
+              nombre: Miel de monte
+              categoria: Almacén
+              precio: 1200
+              stock: 8
+      responses:
+        "201":
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductoPropio"
+        "400":
+          description: Datos del producto inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                nombre:
+                  value:
+                    error: nombre inválido
+                categoria:
+                  value:
+                    error: categoria inválida
+                precio:
+                  value:
+                    error: precio inválido
+                stock:
+                  value:
+                    error: stock inválido
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /mis-productos:
+    get:
+      tags: [Productos]
+      summary: Lista los productos activos de la cooperativa autenticada
+      operationId: listarProductosPropios
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Productos activos de la cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListadoProductosPropios"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /productos/{id}:
+    put:
+      tags: [Productos]
+      summary: Edita un producto de la cooperativa autenticada
+      operationId: editarProducto
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosProducto"
+      responses:
+        "200":
+          description: Producto actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductoPropio"
+        "400":
+          description: Identificador o datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                id:
+                  value:
+                    error: id inválido
+                nombre:
+                  value:
+                    error: nombre inválido
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "404":
+          description: El producto no existe o no pertenece a la cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Producto no encontrado
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+    delete:
+      tags: [Productos]
+      summary: Da de baja lógica un producto de la cooperativa autenticada
+      operationId: darDeBajaProducto
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Producto dado de baja.
+        "400":
+          description: Identificador inválido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: id inválido
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "404":
+          description: El producto no existe o no pertenece a la cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Producto no encontrado
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 components:
   securitySchemes:
     bearerAuth:
@@ -424,6 +586,52 @@ components:
         totalPaginas:
           type: integer
           minimum: 1
+    ProductoPropio:
+      type: object
+      required: [id, nombre, precio, stock, categoria, activo]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        precio:
+          type: number
+        stock:
+          type: integer
+          minimum: 0
+        categoria:
+          type: string
+        activo:
+          type: boolean
+    DatosProducto:
+      type: object
+      required: [nombre, categoria, precio, stock]
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        categoria:
+          type: string
+          minLength: 1
+          maxLength: 60
+        precio:
+          type: number
+          minimum: 0
+        stock:
+          type: integer
+          minimum: 0
+    ListadoProductosPropios:
+      type: object
+      required: [productos]
+      additionalProperties: false
+      properties:
+        productos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoPropio"
     ItemPedido:
       type: object
       required: [id, productoId, cantidad, precioUnitario, subtotal]
