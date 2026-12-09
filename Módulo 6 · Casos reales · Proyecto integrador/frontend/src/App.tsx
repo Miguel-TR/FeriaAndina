@@ -7,6 +7,7 @@ import { GestionProductos } from "./productos/GestionProductos.js";
 import { Catalogo } from "./catalogo/Catalogo.js";
 import { Carrito } from "./carrito/Carrito.js";
 import { PedidosCooperativa } from "./pedidos/PedidosCooperativa.js";
+import { PanelVentas } from "./panel/PanelVentas.js";
 import { comprobarApi } from "./salud/saludSlice.js";
 
 export function App() {
@@ -39,6 +40,7 @@ export function App() {
                 <>
                   <GestionProductos />
                   <PedidosCooperativa />
+                  <PanelVentas />
                 </>
               ) : (
                 <>

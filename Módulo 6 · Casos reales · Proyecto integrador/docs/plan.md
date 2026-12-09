@@ -29,8 +29,8 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | H9 · RF3 · Catálogo y carrito (frontend) | `feature/09-carrito-front` | Fusionada (PR #13) |
 | H10 · RF4 · Cambio de estado (API) | `feature/10-estado-api` | Fusionada (PR #14) |
 | H11 · RF4 · Pedidos de la cooperativa (frontend) | `feature/11-estado-front` | Fusionada (PR #15) |
-| H12 · RF5 · Panel de ventas (API) | `feature/12-panel-api` | En revisión |
-| H13 · RF5 · Panel de ventas (frontend) | `feature/13-panel-front` | Pendiente |
+| H12 · RF5 · Panel de ventas (API) | `feature/12-panel-api` | Fusionada (PR #16) |
+| H13 · RF5 · Panel de ventas (frontend) | `feature/13-panel-front` | En revisión |
 | H14 · Documentación de cierre | `feature/14-cierre-mvp` | Pendiente |
 
 ## Decisiones de base

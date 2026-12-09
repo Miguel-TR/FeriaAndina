@@ -243,3 +243,26 @@ export function cambiarEstadoPedidoApi(
     token,
   );
 }
+
+export interface VentaProducto {
+  productoId: number;
+  nombre: string;
+  unidadesVendidas: number;
+  importeTotal: number;
+}
+
+export interface VentaMes {
+  mes: string;
+  cantidadPedidos: number;
+  unidadesVendidas: number;
+  importeTotal: number;
+}
+
+export interface ResumenVentas {
+  porProducto: VentaProducto[];
+  porMes: VentaMes[];
+}
+
+export function obtenerPanelVentasApi(token: string): Promise<ResumenVentas> {
+  return pedidoApi<ResumenVentas>("/panel/ventas", {}, token);
+}

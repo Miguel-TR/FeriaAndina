@@ -394,3 +394,29 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: aceptar
 - Por qué: `semilla.json` solo siembra cooperativas, usuarios y productos; los tests crean los pedidos por `POST /pedidos`, que además verifica el flujo real de descuento de stock. El mes esperado se lee de la base (`TO_CHAR`) en vez de hardcodear la fecha.
 - Evidencia: `api/data/semilla.json`; `api/tests/panel.test.ts`.
+
+## H13 - RF5 - Panel de ventas (frontend) (`feature/13-panel-front`)
+
+### 1. Tablas HTML semánticas en vez de gráficos
+
+- Decisión: aceptar
+- Por qué: dos `<table>` con `<caption>` y `<th scope="col">` son accesibles sin dependencias; el contenedor tiene `overflow-x: auto` para que en 360px se desplace en horizontal sin romper el layout.
+- Evidencia: `frontend/src/panel/PanelVentas.tsx` y `PanelVentas.module.css`.
+
+### 2. El estado guarda solo el resumen crudo
+
+- Decisión: aceptar
+- Por qué: `panelSlice` guarda `resumen: ResumenVentas` tal cual lo devuelve la API; el formateo de moneda/unidades y el "sin ventas" se derivan en el componente con `Intl.NumberFormat`, sin datos derivados en el estado.
+- Evidencia: `frontend/src/panel/panelSlice.ts`; `PanelVentas.tsx` (`formatoPesos`, `formatoUnidades`).
+
+### 3. Cada tabla se muestra solo si tiene filas
+
+- Decisión: ajustar
+- Por qué: si la API devolviera una sola de las dos series con datos, se renderiza solo esa tabla; el estado vacío amigable aparece únicamente cuando ambas están vacías.
+- Evidencia: `frontend/src/panel/PanelVentas.tsx` (`sinVentas`); tests de estado vacío y de ambas tablas.
+
+### 4. Orden respetado desde la API
+
+- Decisión: aceptar
+- Por qué: `porProducto` ya viene ordenado por importe y `porMes` por mes ascendente; el frontend no reordena, solo formatea `mes` como `YYYY-MM`.
+- Evidencia: `api/data/panel.ts` (`ORDER BY`); test "meses en orden cronológico".
