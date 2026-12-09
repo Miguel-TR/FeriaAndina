@@ -1,10 +1,19 @@
+import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "../hooks.js";
 import { confirmarPedido, limpiarCarrito } from "./carritoSlice.js";
+import { cargarProductos } from "../catalogo/catalogoSlice.js";
 import styles from "./ConfirmarPedido.module.css";
 
 export function ConfirmarPedido() {
   const dispatch = useAppDispatch();
   const { estado, error, items } = useAppSelector((state) => state.carrito);
+  const { cooperativaId, pagina } = useAppSelector((state) => state.catalogo);
+
+  useEffect(() => {
+    if (estado === "exito" && cooperativaId !== null) {
+      void dispatch(cargarProductos({ cooperativaId, pagina }));
+    }
+  }, [estado, cooperativaId, pagina, dispatch]);
 
   const enviando = estado === "cargando";
   const deshabilitado = enviando || items.length === 0;
