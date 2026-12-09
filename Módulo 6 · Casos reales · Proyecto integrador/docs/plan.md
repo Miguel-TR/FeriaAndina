@@ -23,7 +23,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | H3 Â· RF1 Â· Login y roles (API) | `feature/03-login-api` | En revisiÃ³n |
 | H4 �� RF1 �� Login y sesi��n (frontend) | `feature/04-login-front` | En revisi��n |
 | H5 Â· CatÃ¡logo pÃºblico (API) | `feature/05-catalogo-api` | En revisión |
-| H6 Â· RF2 Â· ABM de productos (API) | `feature/06-productos-api` | Pendiente |
+| H6 Â· RF2 Â· ABM de productos (API) | `feature/06-productos-api` | En revisión |
 | H7 Â· RF2 Â· GestiÃ³n de productos (frontend) | `feature/07-productos-front` | Pendiente |
 | H8 Â· RF3 Â· Confirmar pedido (API) | `feature/08-pedidos-api` | Pendiente |
 | H9 Â· RF3 Â· CatÃ¡logo y carrito (frontend) | `feature/09-carrito-front` | Pendiente |

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { ErrorDeDominio } from "../dominio/errores.js";
 
 function esJsonInvalido(error: unknown): boolean {
   return (
@@ -21,6 +22,10 @@ export function manejarErrores(
 ) {
   if (esJsonInvalido(error)) {
     return res.status(400).json({ error: "JSON inválido" });
+  }
+
+  if (error instanceof ErrorDeDominio) {
+    return res.status(error.estado).json({ error: error.message });
   }
 
   console.error(error);

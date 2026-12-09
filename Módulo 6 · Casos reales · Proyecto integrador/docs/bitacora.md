@@ -223,3 +223,23 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decision: aceptar
 - Por que: evita concatenar input y mantiene contrato de paginacion estable.
 - Evidencia: consultas con parametros $n y COUNT(*) OVER() en pi/data/cooperativas.ts y pi/data/productos.ts; test de paginacion con 	otal/	otalPaginas.
+
+## H6 - RF2 - ABM de productos (API) (`feature/06-productos-api`)
+
+### 1. Mutaciones acotadas a la cooperativa autenticada
+
+- Decisión: aceptar
+- Por qué: evita que una cooperativa edite o dé de baja productos de otra; el `cooperativaId` sale siempre del token y las consultas filtran por `cooperativa_id`.
+- Evidencia: `WHERE id = $1 AND cooperativa_id = $2 AND activo = true` en `api/data/productos.ts`; tests A01 con 404 y producto intacto.
+
+### 2. Baja lógica y catálogo consistente
+
+- Decisión: aceptar
+- Por qué: la baja marca `activo = false` y el producto deja de aparecer en `GET /productos` y `GET /mis-productos` sin perder el histórico.
+- Evidencia: `darDeBajaProducto` en `api/data/productos.ts` y tests de baja lógica en `api/tests/productos.test.ts`.
+
+### 3. Validación en la puerta
+
+- Decisión: aceptar
+- Por qué: se rechazan nombre vacío, categoría vacía, precio negativo o no numérico y stock negativo o decimal antes de tocar la base.
+- Evidencia: `leerDatosProducto` en `api/src/servicios/productos.ts` y casos `400` en `api/tests/productos.test.ts`.
