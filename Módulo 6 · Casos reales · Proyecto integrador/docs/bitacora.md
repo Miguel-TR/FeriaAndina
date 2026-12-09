@@ -290,3 +290,29 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: aceptar
 - Por qué: comprador/cooperativa solo ven sus pedidos; recurso ajeno no se revela.
 - Evidencia: filtros por `comprador_id`/`cooperativa_id` en `api/data/pedidos.ts` y test "devuelve 404 al consultar pedido ajeno".
+
+## H9 - RF3 - Catálogo y carrito (frontend) (`feature/09-carrito-front`)
+
+### 1. Una sola cooperativa por pedido, controlada en dos capas
+
+- Decisión: ajustar
+- Por qué: el pedido mezcla productos de una sola cooperativa. El carrito guarda `cooperativaId` y `agregarItem` ignora productos de otra cooperativa; además el selector de cooperativa del catálogo se deshabilita mientras el carrito tenga ítems, con aviso visible.
+- Evidencia: `frontend/src/carrito/carritoSlice.ts` (`agregarItem`), `frontend/src/catalogo/Catalogo.tsx` (`carritoOcupado`); test "no agrega productos de otra cooperativa".
+
+### 2. Total derivado, nunca guardado en el estado
+
+- Decisión: aceptar
+- Por qué: `calcularTotal` es una función pura replicada del Módulo 1 y `selectTotalCarrito` la aplica sobre `state.carrito.items`; el estado solo guarda ítems y estado del envío.
+- Evidencia: `frontend/src/carrito/carritoSlice.ts`; tests de `calcularTotal` con redondeo a dos decimales.
+
+### 3. `ErrorRespuestaApi` con estado HTTP en el cliente
+
+- Decisión: ajustar
+- Por qué: `pedidoApi` solo lanzaba `Error` con mensaje y se perdía el código; ahora lanza `ErrorRespuestaApi` con `estado`, lo que permite distinguir 400/409/500 más adelante sin romper a los consumidores existentes (siguen siendo `Error`).
+- Evidencia: `frontend/src/api/cliente.ts`; el 409 de `POST /pedidos` llega al usuario como `role="alert"` con el mensaje de la API ("Stock insuficiente").
+
+### 4. `ConfirmarPedido` siempre montado
+
+- Decisión: ajustar
+- Por qué: al confirmarse el pedido el carrito se vacía; si el componente viviera dentro del condicional de "hay ítems" el mensaje de éxito se desmontaría al instante. Se renderiza siempre y el botón se deshabilita con el carrito vacío.
+- Evidencia: `frontend/src/carrito/Carrito.tsx` y `ConfirmarPedido.tsx`; test "confirma el pedido y muestra el éxito".

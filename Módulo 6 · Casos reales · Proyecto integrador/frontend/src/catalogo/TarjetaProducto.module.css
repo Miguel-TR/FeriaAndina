@@ -1,0 +1,66 @@
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d8c9b2;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.datos {
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  margin: 0.125rem 0 0;
+  color: #6b5d4f;
+  font-size: 0.85rem;
+}
+
+.precio {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+}
+
+.stock {
+  margin: 0.25rem 0 0;
+  color: #6b5d4f;
+  font-size: 0.85rem;
+}
+
+.boton {
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fffaf2;
+  background: #8a3b12;
+  cursor: pointer;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background: #a08d7a;
+}
+
+@media (min-width: 30rem) {
+  .tarjeta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .boton {
+    flex: 0 0 auto;
+    min-width: 7rem;
+  }
+}

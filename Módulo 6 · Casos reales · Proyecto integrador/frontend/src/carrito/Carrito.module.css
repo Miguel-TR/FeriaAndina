@@ -1,0 +1,105 @@
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d8c9b2;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.datos {
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  margin: 0.25rem 0 0;
+  color: #6b5d4f;
+  font-size: 0.85rem;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.botonCantidad {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid #8a7a66;
+  border-radius: 0.375rem;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #2f2418;
+  background: #fffdf9;
+  cursor: pointer;
+}
+
+.botonCantidad:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cantidad {
+  min-width: 1.5rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.botonQuitar {
+  margin-left: auto;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #b3261e;
+  border-radius: 0.375rem;
+  font: inherit;
+  color: #8c1d18;
+  background: #fff8f7;
+  cursor: pointer;
+}
+
+.total {
+  margin: 0;
+  font-size: 1.1rem;
+  text-align: right;
+}
+
+.vacio {
+  margin: 0;
+  color: #6b5d4f;
+}
+
+@media (min-width: 30rem) {
+  .item {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

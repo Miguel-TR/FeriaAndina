@@ -37,6 +37,16 @@ interface ErrorApi {
   error: string;
 }
 
+export class ErrorRespuestaApi extends Error {
+  readonly estado: number;
+
+  constructor(mensaje: string, estado: number) {
+    super(mensaje);
+    this.name = "ErrorRespuestaApi";
+    this.estado = estado;
+  }
+}
+
 function esErrorApi(cuerpo: unknown): cuerpo is ErrorApi {
   return (
     typeof cuerpo === "object" &&
@@ -81,7 +91,7 @@ export async function pedidoApi<T>(
     const mensaje = esErrorApi(cuerpo)
       ? cuerpo.error
       : "No pudimos completar la operación";
-    throw new Error(mensaje);
+    throw new ErrorRespuestaApi(mensaje, respuesta.status);
   }
 
   return cuerpo as T;
@@ -133,4 +143,70 @@ export function editarProductoApi(
 
 export function darDeBajaProductoApi(id: number, token: string): Promise<void> {
   return pedidoApi<void>(`/productos/${id}`, { method: "DELETE" }, token);
+}
+
+export interface Cooperativa {
+  id: number;
+  nombre: string;
+  localidad: string | null;
+}
+
+export interface ProductoCatalogo {
+  id: number;
+  nombre: string;
+  precio: number;
+  stock: number;
+  categoria: string;
+}
+
+interface ListadoCooperativas {
+  cooperativas: Cooperativa[];
+}
+
+interface ListadoProductos {
+  productos: ProductoCatalogo[];
+  pagina: number;
+  total: number;
+  totalPaginas: number;
+}
+
+export interface ItemPedido {
+  productoId: number;
+  cantidad: number;
+}
+
+export interface Pedido {
+  id: number;
+  cooperativaId: number;
+  compradorId: number;
+  estado: string;
+  total: number;
+  creadoEn: string;
+}
+
+export function listarCooperativasApi(): Promise<Cooperativa[]> {
+  return pedidoApi<ListadoCooperativas>("/cooperativas", {}).then(
+    (listado) => listado.cooperativas,
+  );
+}
+
+export function listarProductosApi(
+  cooperativaId: number,
+  pagina: number,
+): Promise<ListadoProductos> {
+  return pedidoApi<ListadoProductos>(
+    `/productos?cooperativaId=${cooperativaId}&pagina=${pagina}`,
+    {},
+  );
+}
+
+export function crearPedidoApi(
+  items: ItemPedido[],
+  token: string,
+): Promise<Pedido> {
+  return pedidoApi<Pedido>(
+    "/pedidos",
+    { method: "POST", body: JSON.stringify({ items }) },
+    token,
+  );
 }
