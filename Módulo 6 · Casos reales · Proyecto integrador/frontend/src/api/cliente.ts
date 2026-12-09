@@ -175,13 +175,28 @@ export interface ItemPedido {
   cantidad: number;
 }
 
+export interface ItemPedidoDetalle {
+  id: number;
+  productoId: number;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+}
+
+export type EstadoPedido = "recibido" | "preparado" | "entregado";
+
 export interface Pedido {
   id: number;
   cooperativaId: number;
   compradorId: number;
-  estado: string;
+  estado: EstadoPedido;
   total: number;
   creadoEn: string;
+  items: ItemPedidoDetalle[];
+}
+
+interface ListadoPedidos {
+  pedidos: Pedido[];
 }
 
 export function listarCooperativasApi(): Promise<Cooperativa[]> {
@@ -207,6 +222,24 @@ export function crearPedidoApi(
   return pedidoApi<Pedido>(
     "/pedidos",
     { method: "POST", body: JSON.stringify({ items }) },
+    token,
+  );
+}
+
+export function listarPedidosApi(token: string): Promise<Pedido[]> {
+  return pedidoApi<ListadoPedidos>("/pedidos", {}, token).then(
+    (listado) => listado.pedidos,
+  );
+}
+
+export function cambiarEstadoPedidoApi(
+  pedidoId: number,
+  estado: EstadoPedido,
+  token: string,
+): Promise<Pedido> {
+  return pedidoApi<Pedido>(
+    `/pedidos/${pedidoId}/estado`,
+    { method: "PATCH", body: JSON.stringify({ estado }) },
     token,
   );
 }

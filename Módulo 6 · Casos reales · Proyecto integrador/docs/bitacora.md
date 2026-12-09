@@ -342,3 +342,29 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: ajustar
 - Por qué: `POST /productos` estaba documentado por error bajo `/pedidos/{id}` (residuo del merge de H6/H8); se movió a `/productos` y se agregó `PATCH /pedidos/{id}/estado` con sus respuestas 400/401/403/404/409.
 - Evidencia: `docs/openapi.yaml` validado con parser YAML (11 paths).
+
+## H11 - RF4 - Pedidos de la cooperativa (frontend) (`feature/11-estado-front`)
+
+### 1. Actualización sincronizada desde la respuesta del PATCH
+
+- Decisión: aceptar
+- Por qué: `avanzarEstadoPedido` reemplaza el pedido en la lista con el objeto devuelto por `PATCH /pedidos/:id/estado` (que ya incluye items y estado nuevo); no hace falta refetch ni estado optimista, y un 409 de la API deja la lista intacta.
+- Evidencia: `frontend/src/pedidos/pedidosSlice.ts`; test "al avanzar el estado, el botón pasa a ofrecer entregado".
+
+### 2. `EstadoPedido` decide el botón, no el padre
+
+- Decisión: ajustar
+- Por qué: la insignia y el botón de avance viven juntos en `EstadoPedido.tsx` con la tabla `SIGUIENTE` (`recibido -> preparado`, `preparado -> entregado`); en `entregado` no renderiza botón. El padre solo pasa el pedido.
+- Evidencia: `frontend/src/pedidos/EstadoPedido.tsx`; test "un pedido entregado no muestra botón de avance".
+
+### 3. Tipo `Pedido` completo en el cliente HTTP
+
+- Decisión: ajustar
+- Por qué: el tipo `Pedido` de `api/cliente.ts` estaba incompleto (sin `items`, `estado` como `string`); se completó con `ItemPedidoDetalle`, `EstadoPedido` union y `items`, y se agregaron `listarPedidosApi`/`cambiarEstadoPedidoApi`.
+- Evidencia: `frontend/src/api/cliente.ts`; OpenAPI schema `Pedido`.
+
+### 4. Datos del pedido limitados a lo que devuelve la API
+
+- Decisión: aceptar
+- Por qué: `GET /pedidos` no expone nombre del comprador ni nombre del producto (solo `compradorId` y `productoId`); la vista muestra "Comprador N" y "Producto #N" en lugar de inventar datos. Si se quieren nombres reales hace falta extender la API.
+- Evidencia: `frontend/src/pedidos/PedidosCooperativa.tsx`; schema `ItemPedido`/`Pedido` en `docs/openapi.yaml`.
