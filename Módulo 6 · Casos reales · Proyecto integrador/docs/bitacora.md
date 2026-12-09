@@ -176,3 +176,30 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 
 1.
 2.
+
+## H4 - RF1 - Login y sesion (frontend) (eature/04-login-front)
+
+### 1. Token de sesion solo en memoria (Redux)
+
+- Decision: aceptar (MVP)
+- Por que: el alcance de H4 pide sesion en frontend segun rol; persistir token en storage amplia superficie (XSS/limpieza) y no esta en la historia.
+- Evidencia: rontend/src/sesion/sesionSlice.ts guarda 	oken/usuario en estado; al recargar se vuelve a anonima.
+
+### 2. Logout falla en red
+
+- Decision: ajustar
+- Por que: si el POST /auth/logout falla por red, bloquear al usuario en estado autenticado degrada la UX y no recupera la sesion del servidor.
+- Que cambio: cerrarSesion.rejected limpia token/usuario localmente igual que el caso exitoso.
+- Evidencia: test "limpia la sesion aunque el logout falle en la red" en rontend/src/sesion/sesionSlice.test.ts.
+
+### 3. Proxy de Vite por rutas concretas
+
+- Decision: ajustar
+- Por que: la API no usa prefijo /api; un proxy unico no aplica. Se listaron rutas conocidas (/salud, /auth, /cooperativas, /productos, /mis-productos, /pedidos, /panel) para evitar capturar rutas futuras del frontend.
+- Evidencia: rontend/vite.config.ts.
+
+### 4. Error de login visible y accesible
+
+- Decision: aceptar
+- Por que: cumple la historia y la regla de HTML accesible.
+- Evidencia: rontend/src/sesion/Login.tsx muestra error con ole="alert"; test "muestra el error de la API con role alert" en rontend/src/sesion/Login.test.tsx.

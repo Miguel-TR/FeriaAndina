@@ -1,0 +1,47 @@
+﻿.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d8c9b2;
+  border-radius: 0.5rem;
+  background: #ffffff;
+}
+
+.usuario {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.nombre {
+  font-weight: 600;
+  color: #2f2418;
+}
+
+.rol {
+  font-size: 0.9rem;
+  color: #6a5a48;
+}
+
+.botonSalir {
+  align-self: flex-start;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #8a3b12;
+  border-radius: 0.375rem;
+  font: inherit;
+  color: #8a3b12;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (min-width: 48rem) {
+  .barra {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
