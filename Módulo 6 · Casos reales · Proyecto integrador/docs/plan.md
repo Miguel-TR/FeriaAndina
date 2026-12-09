@@ -17,7 +17,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 
 | Historia | Rama | Estado |
 | --- | --- | --- |
-| H0 · Base del proyecto | `feature/00-base-proyecto` | En revisión |
+| H0 · Base del proyecto | `feature/00-base-proyecto` | Fusionada (PR #2) |
 | H1 · CI con GitHub Actions | `feature/01-ci` | Pendiente |
 | H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | Pendiente |
 | H3 · RF1 · Login y roles (API) | `feature/03-login-api` | Pendiente |
@@ -39,7 +39,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | --- | --- |
 | Ubicación | Carpeta del Módulo 6, con `api/`, `frontend/` y `docs/` |
 | Capas de la API | `api/src/rutas/` (HTTP), `api/src/servicios/` (reglas), `api/data/` (datos y acceso) |
-| Base de datos | PostgreSQL embebido (PGlite) detrás de la interfaz `ClienteDb`; única dependencia nueva, a verificar en H2 con una versión publicada hace al menos 7 días |
+| Base de datos | PostgreSQL embebido (PGlite) detrás de la interfaz `ClienteDb`: SQL de PostgreSQL real en memoria o en archivo, sin servidor ni Docker en desarrollo, en GitHub Actions ni en la prueba en carpeta limpia. Única dependencia nueva, a verificar en H2 con una versión publicada hace al menos 7 días |
 | Rutas | Sin prefijo `/api` (`/productos`, `/pedidos`) |
 | JSON | `camelCase` en la API, `snake_case` en la base |
 | Errores | Siempre `{ "error": "mensaje" }`; orden 400 -> 401 -> 403 -> 404 -> 409; 500 sin detalles internos |
@@ -178,6 +178,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 - `docs/openapi.yaml`: comparado ruta por ruta contra el código.
 - `docs/bitacora.md`: hallazgos con evidencia y veredicto (`aceptar`, `ajustar`, `descartar`).
 - `docs/impacto.md`: qué aportó la IA, qué se corrigió y qué se descartó.
+- `docs/cheatsheet.md`: hoja de referencia de una página con los 5 prompts o skills más usados, los scripts de `package.json`, las reglas clave de `AGENTS.md`, los errores típicos de la IA y cuándo no usarla.
 - `docs/plan.md`: estado final de cada historia.
 
 ## Orden sugerido
