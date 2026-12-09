@@ -1,16 +1,20 @@
 openapi: 3.1.0
 info:
   title: Feria Andina API
-  version: 0.1.0
+  version: 0.2.0
   description: >
     API del MVP de Feria Andina. Toda respuesta de error tiene la forma
     `{ "error": "mensaje" }`.
 servers:
   - url: http://localhost:3001
     description: Desarrollo local
+tags:
+  - name: Estado
+  - name: Autenticación
 paths:
   /salud:
     get:
+      tags: [Estado]
       summary: Indica si la API y su base de datos están en funcionamiento
       operationId: obtenerSalud
       responses:
@@ -24,7 +28,116 @@ paths:
                 estado: ok
         "500":
           $ref: "#/components/responses/ErrorInterno"
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión con email y clave
+      description: >
+        Devuelve un token opaco que vale 8 horas. El token se envía en las
+        demás rutas como `Authorization: Bearer <token>`. La respuesta es la
+        misma si el email no existe, la clave es incorrecta o el usuario está
+        inactivo.
+      operationId: iniciarSesion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credenciales"
+            example:
+              email: ana@feriaandina.example
+              clave: feria-demo-2026
+      responses:
+        "200":
+          description: Sesión iniciada.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SesionIniciada"
+              example:
+                token: 3q2-7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+                usuario:
+                  id: 5
+                  nombre: Ana Gómez
+                  email: ana@feriaandina.example
+                  rol: comprador
+                  cooperativaId: null
+        "400":
+          description: Falta el email o la clave, o tienen un formato inválido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                email:
+                  value:
+                    error: email inválido
+                clave:
+                  value:
+                    error: clave inválida
+                json:
+                  value:
+                    error: JSON inválido
+        "401":
+          description: Credenciales inválidas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Credenciales inválidas
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cierra la sesión del token enviado
+      description: Solo invalida la sesión de ese token; las demás sesiones del usuario siguen vigentes.
+      operationId: cerrarSesion
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Sesión cerrada. Sin cuerpo.
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /auth/yo:
+    get:
+      tags: [Autenticación]
+      summary: Devuelve el usuario de la sesión
+      operationId: obtenerUsuarioActual
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Usuario autenticado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+              example:
+                id: 1
+                nombre: Manos de la Quebrada
+                email: quebrada@feriaandina.example
+                rol: cooperativa
+                cooperativaId: 1
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token opaco devuelto por `POST /auth/login`.
   schemas:
     Salud:
       type: object
@@ -34,6 +147,45 @@ components:
         estado:
           type: string
           enum: [ok]
+    Credenciales:
+      type: object
+      required: [email, clave]
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          description: Se normaliza quitando espacios alrededor y pasando a minúsculas.
+        clave:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Usuario:
+      type: object
+      required: [id, nombre, email, rol, cooperativaId]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        email:
+          type: string
+        rol:
+          type: string
+          enum: [cooperativa, comprador]
+        cooperativaId:
+          type: [integer, "null"]
+          description: Cooperativa del usuario; `null` para compradores.
+    SesionIniciada:
+      type: object
+      required: [token, usuario]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          description: Token opaco de la sesión.
+        usuario:
+          $ref: "#/components/schemas/Usuario"
     Error:
       type: object
       required: [error]
@@ -51,6 +203,27 @@ components:
             $ref: "#/components/schemas/Error"
           example:
             error: JSON inválido
+    NoAutenticado:
+      description: Falta el token, es inválido o la sesión venció.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            enum: [Bearer]
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Sesión inválida o vencida
+    SinPermiso:
+      description: El rol del usuario no puede hacer esta acción.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: No tenés permiso para esta acción
     RutaNoEncontrada:
       description: La ruta no existe.
       content:

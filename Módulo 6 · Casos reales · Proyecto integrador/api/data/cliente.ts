@@ -6,7 +6,7 @@ export type ValorSql = string | number | boolean | Date | null;
 
 export type Fila = Record<string, unknown>;
 
-export interface ResultadoConsulta<T extends Fila> {
+export interface ResultadoConsulta<T extends object> {
   rows: T[];
   /** Filas afectadas por INSERT, UPDATE o DELETE; 0 en un SELECT. */
   filasAfectadas: number;
@@ -14,7 +14,7 @@ export interface ResultadoConsulta<T extends Fila> {
 
 /** Lo mínimo para consultar: lo cumplen el cliente y una transacción abierta. */
 export interface Consultor {
-  query<T extends Fila = Fila>(
+  query<T extends object = Fila>(
     texto: string,
     valores?: readonly ValorSql[],
   ): Promise<ResultadoConsulta<T>>;
@@ -47,7 +47,7 @@ interface EjecutorPg {
 
 function crearConsultor(ejecutor: EjecutorPg): Consultor {
   return {
-    async query<T extends Fila = Fila>(
+    async query<T extends object = Fila>(
       texto: string,
       valores: readonly ValorSql[] = [],
     ) {

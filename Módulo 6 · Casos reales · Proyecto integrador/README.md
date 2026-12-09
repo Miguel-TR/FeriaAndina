@@ -46,7 +46,24 @@ Usuarios de ejemplo (solo para desarrollo; todos con la clave `feria-demo-2026`)
 | `ana@feriaandina.example` | comprador |
 | `bruno@feriaandina.example` | comprador |
 
-El login se implementa en la historia H3.
+## Autenticación
+
+```bash
+curl -X POST http://localhost:3001/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@feriaandina.example","clave":"feria-demo-2026"}'
+```
+
+La respuesta trae un `token` que vale 8 horas. Se envía en las rutas protegidas como
+`Authorization: Bearer <token>`:
+
+| Ruta | Qué hace |
+| --- | --- |
+| `POST /auth/login` | Inicia sesión; `401` con el mismo mensaje si el email o la clave no son válidos |
+| `GET /auth/yo` | Devuelve el usuario de la sesión |
+| `POST /auth/logout` | Cierra la sesión de ese token |
+
+El detalle de cada ruta está en `docs/openapi.yaml`.
 
 ## Integración continua
 
