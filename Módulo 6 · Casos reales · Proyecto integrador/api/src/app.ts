@@ -5,6 +5,7 @@ import { crearRutasAuth } from "./rutas/auth.js";
 import { crearRutasCooperativas } from "./rutas/cooperativas.js";
 import { crearRutasPedidos } from "./rutas/pedidos.js";
 import { crearRutasMisProductos, crearRutasProductos } from "./rutas/productos.js";
+import { crearRutasPanel } from "./rutas/panel.js";
 
 export function crearApp(db: ClienteDb) {
   const app = express();
@@ -26,6 +27,7 @@ export function crearApp(db: ClienteDb) {
   app.use("/productos", crearRutasProductos(db));
   app.use("/mis-productos", crearRutasMisProductos(db));
   app.use("/pedidos", crearRutasPedidos(db));
+  app.use("/panel", crearRutasPanel(db));
 
   app.use(rutaNoEncontrada);
   app.use(manejarErrores);

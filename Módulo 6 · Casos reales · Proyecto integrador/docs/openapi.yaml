@@ -421,6 +421,26 @@ paths:
                 error: Transición de estado no válida
         "500":
           $ref: "#/components/responses/ErrorInterno"
+  /panel/ventas:
+    get:
+      tags: [Panel]
+      summary: Resumen de ventas de la cooperativa autenticada
+      operationId: obtenerResumenVentas
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Ventas agrupadas por producto y por mes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenVentas"
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
   /mis-productos:
     get:
       tags: [Productos]
@@ -766,6 +786,51 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Pedido"
+    VentaProducto:
+      type: object
+      required: [productoId, nombre, unidadesVendidas, importeTotal]
+      additionalProperties: false
+      properties:
+        productoId:
+          type: integer
+        nombre:
+          type: string
+        unidadesVendidas:
+          type: integer
+          minimum: 0
+        importeTotal:
+          type: number
+          minimum: 0
+    VentaMes:
+      type: object
+      required: [mes, cantidadPedidos, unidadesVendidas, importeTotal]
+      additionalProperties: false
+      properties:
+        mes:
+          type: string
+          pattern: "^\\d{4}-\\d{2}$"
+        cantidadPedidos:
+          type: integer
+          minimum: 0
+        unidadesVendidas:
+          type: integer
+          minimum: 0
+        importeTotal:
+          type: number
+          minimum: 0
+    ResumenVentas:
+      type: object
+      required: [porProducto, porMes]
+      additionalProperties: false
+      properties:
+        porProducto:
+          type: array
+          items:
+            $ref: "#/components/schemas/VentaProducto"
+        porMes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VentaMes"
     Error:
       type: object
       required: [error]

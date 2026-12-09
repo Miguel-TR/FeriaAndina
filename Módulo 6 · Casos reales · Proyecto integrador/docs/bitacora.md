@@ -368,3 +368,29 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: aceptar
 - Por qué: `GET /pedidos` no expone nombre del comprador ni nombre del producto (solo `compradorId` y `productoId`); la vista muestra "Comprador N" y "Producto #N" en lugar de inventar datos. Si se quieren nombres reales hace falta extender la API.
 - Evidencia: `frontend/src/pedidos/PedidosCooperativa.tsx`; schema `ItemPedido`/`Pedido` en `docs/openapi.yaml`.
+
+## H12 - RF5 - Panel de ventas (API) (`feature/12-panel-api`)
+
+### 1. Agregados en SQL, no en memoria
+
+- Decisión: aceptar
+- Por qué: `GROUP BY` con `SUM`/`COUNT` en PostgreSQL evita traer todos los ítems; `porProducto` ordena por `importe_total DESC` y `porMes` agrupa con `TO_CHAR(creado_en, 'YYYY-MM')` ordenado `ASC`. Los agregados se convierten con `Number(...)` porque PGlite puede devolver `NUMERIC` como string.
+- Evidencia: `api/data/panel.ts`; test "resume ventas por producto y por mes con totales exactos".
+
+### 2. `COUNT(DISTINCT ped.id)` para pedidos por mes
+
+- Decisión: ajustar
+- Por qué: la consulta mensual hace `LEFT JOIN items_pedido`, así que un pedido con varios ítems contaría varias veces sin el `DISTINCT`; se usa `COUNT(DISTINCT ped.id)::int`.
+- Evidencia: `api/data/panel.ts` (`consultarVentasPorMes`); test con dos pedidos y cinco unidades.
+
+### 3. `cooperativaId` solo desde `req.usuario` (A01)
+
+- Decisión: aceptar
+- Por qué: igual que en H10, el `WHERE cooperativa_id = $1` usa exclusivamente el id del token; el test "no mezcla ventas entre cooperativas" verifica que cada panel ve solo sus productos.
+- Evidencia: `api/src/rutas/panel.ts`; `api/tests/panel.test.ts`.
+
+### 4. La semilla no trae pedidos
+
+- Decisión: aceptar
+- Por qué: `semilla.json` solo siembra cooperativas, usuarios y productos; los tests crean los pedidos por `POST /pedidos`, que además verifica el flujo real de descuento de stock. El mes esperado se lee de la base (`TO_CHAR`) en vez de hardcodear la fecha.
+- Evidencia: `api/data/semilla.json`; `api/tests/panel.test.ts`.
