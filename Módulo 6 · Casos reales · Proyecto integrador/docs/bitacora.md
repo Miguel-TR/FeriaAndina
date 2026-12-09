@@ -203,3 +203,23 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decision: aceptar
 - Por que: cumple la historia y la regla de HTML accesible.
 - Evidencia: rontend/src/sesion/Login.tsx muestra error con ole="alert"; test "muestra el error de la API con role alert" en rontend/src/sesion/Login.test.tsx.
+
+## H5 - Catalogo publico (API) (eature/05-catalogo-api)
+
+### 1. Paginacion y validacion en la puerta
+
+- Decision: ajustar
+- Por que: cooperativaId y pagina vienen de query string; se validan como enteros positivos antes de consultar. cooperativaId es obligatorio; pagina por defecto 1.
+- Evidencia: tests "rechaza cuando falta cooperativaId", "rechaza cooperativaId invalido" y "rechaza pagina invalida" en pi/tests/catalogo.test.ts.
+
+### 2. Solo productos activos y columnas del catalogo
+
+- Decision: aceptar
+- Por que: el catalogo publico no debe exponer productos dados de baja ni columnas internas.
+- Evidencia: consulta filtra ctivo = true AND cooperativa_id =  y selecciona solo id, nombre, precio, stock, categoria (pi/data/productos.ts); test "excluye productos inactivos".
+
+### 3. SQL parametrizado y total de paginas consistente
+
+- Decision: aceptar
+- Por que: evita concatenar input y mantiene contrato de paginacion estable.
+- Evidencia: consultas con parametros $n y COUNT(*) OVER() en pi/data/cooperativas.ts y pi/data/productos.ts; test de paginacion con 	otal/	otalPaginas.

@@ -1,7 +1,7 @@
-openapi: 3.1.0
+﻿openapi: 3.1.0
 info:
   title: Feria Andina API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     API del MVP de Feria Andina. Toda respuesta de error tiene la forma
     `{ "error": "mensaje" }`.
@@ -11,6 +11,7 @@ servers:
 tags:
   - name: Estado
   - name: Autenticación
+  - name: Catálogo
 paths:
   /salud:
     get:
@@ -132,6 +133,80 @@ paths:
           $ref: "#/components/responses/NoAutenticado"
         "500":
           $ref: "#/components/responses/ErrorInterno"
+  /cooperativas:
+    get:
+      tags: [Catálogo]
+      summary: Lista cooperativas activas
+      operationId: listarCooperativas
+      parameters:
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página (entero positivo). Por defecto 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        "200":
+          description: Página de cooperativas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListadoCooperativas"
+        "400":
+          description: La página no es válida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: pagina inválida
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+  /productos:
+    get:
+      tags: [Catálogo]
+      summary: Lista productos activos de una cooperativa
+      operationId: listarProductos
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: Identificador de la cooperativa (entero positivo).
+          schema:
+            type: integer
+            minimum: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página (entero positivo). Por defecto 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        "200":
+          description: Página de productos activos de la cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListadoProductos"
+        "400":
+          description: Algún parámetro no es válido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cooperativaId:
+                  value:
+                    error: cooperativaId inválido
+                pagina:
+                  value:
+                    error: pagina inválida
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
 components:
   securitySchemes:
     bearerAuth:
@@ -186,6 +261,69 @@ components:
           description: Token opaco de la sesión.
         usuario:
           $ref: "#/components/schemas/Usuario"
+    Cooperativa:
+      type: object
+      required: [id, nombre, localidad]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        localidad:
+          type: [string, "null"]
+    ProductoCatalogo:
+      type: object
+      required: [id, nombre, precio, stock, categoria]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        precio:
+          type: number
+        stock:
+          type: integer
+          minimum: 0
+        categoria:
+          type: string
+    ListadoCooperativas:
+      type: object
+      required: [cooperativas, pagina, total, totalPaginas]
+      additionalProperties: false
+      properties:
+        cooperativas:
+          type: array
+          items:
+            $ref: "#/components/schemas/Cooperativa"
+        pagina:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPaginas:
+          type: integer
+          minimum: 1
+    ListadoProductos:
+      type: object
+      required: [productos, pagina, total, totalPaginas]
+      additionalProperties: false
+      properties:
+        productos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoCatalogo"
+        pagina:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        totalPaginas:
+          type: integer
+          minimum: 1
     Error:
       type: object
       required: [error]
