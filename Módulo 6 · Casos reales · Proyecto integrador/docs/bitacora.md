@@ -420,3 +420,44 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: aceptar
 - Por qué: `porProducto` ya viene ordenado por importe y `porMes` por mes ascendente; el frontend no reordena, solo formatea `mes` como `YYYY-MM`.
 - Evidencia: `api/data/panel.ts` (`ORDER BY`); test "meses en orden cronológico".
+
+## H14 - Documentación de cierre (`feature/14-cierre-mvp`)
+
+### 1. Auditoría del contrato OpenAPI contra el código
+
+- Decisión: 🟡 ajustar
+- Por qué: se compararon las 12 rutas y todos los métodos/códigos contra `api/src/rutas/`. Estaban las 12 rutas correctas, pero `GET /productos` no documentaba el `500` posible y los `400` no mencionaban el caso "cuerpo no es JSON válido" que `manejarErrores` sí responde.
+- Qué cambié: `500` en `GET /productos` y aclaración de JSON inválido en los `400` de los 5 endpoints con body. Los responses reutilizables `JsonInvalido`/`RutaNoEncontrada` existían pero ningún path los referenciaba; se optó por describir el caso dentro del 400 ya documentado para no duplicar códigos.
+- Evidencia: `docs/openapi.yaml` (12 paths, validado con parser YAML); `api/src/middleware/errores.ts`.
+
+### 2. `docs/bitacora.md.fixed` trackeado por error
+
+- Decisión: 🟡 ajustar
+- Por qué: la reparación de codificación de H6 dejó un archivo temporal `.fixed` que quedó versionado.
+- Qué cambié: `git rm docs/bitacora.md.fixed`.
+- Evidencia: `git ls-files docs/` antes y después.
+
+### 3. README reescrito para onboarding desde cero
+
+- Decisión: 🟢 aceptar
+- Por qué: el README anterior no explicaba el problema (Manos de la Quebrada), el alcance RF1–RF5, el recorrido funcional ni el detalle de `npm ci`.
+- Qué cambié: descripción del problema, tabla de comandos, usuarios de ejemplo con su cooperativa, recorrido funcional por RF, estructura de carpetas y documentación.
+- Evidencia: `README.md`; verificación de que `npm ci`, `npm test`, `npm run lint` y `npm run build` existen en `package.json`.
+
+### 4. `impacto.md` completado con medición honesta
+
+- Decisión: 🟢 aceptar
+- Por qué: la tabla solo llegaba a H4 y la sección "Qué funcionó y qué no" estaba vacía.
+- Qué cambié: 14 historias en el resumen, tabla de 9 tareas con tiempos estimados vs reales, errores encontrados y conclusión (4–6× más rápido en generación, el costo real está en la revisión).
+- Evidencia: `docs/impacto.md`.
+
+### 5. `docs/cheatsheet.md` nuevo
+
+- Decisión: 🟢 aceptar
+- Por qué: pedía una guía de una página; no existía `.agents/skills/` en el repo, así que documenté el flujo real (un prompt-rol por historia) en lugar de inventar skills.
+- Evidencia: `docs/cheatsheet.md`; `ls .agents` confirma que no existe.
+
+### Prueba de romper código / caso borde de esta historia
+
+- Al auditar OpenAPI se detectó que `JsonInvalido` y `RutaNoEncontrada` estaban definidos como responses reutilizables pero **ningún path los referenciaba**: un contrato que parece más completo de lo que es. Se verificó con `grep` que no hubiera referencias y se decidió documentar el 400 de JSON dentro de los endpoints con body.
+- Verificación general: `npm run lint`, `npm test` (186 API + 61 frontend) y `npm run build` en verde sobre el resultado final.

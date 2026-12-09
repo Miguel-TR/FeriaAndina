@@ -71,7 +71,7 @@ paths:
                   rol: comprador
                   cooperativaId: null
         "400":
-          description: Falta el email o la clave, o tienen un formato inválido.
+          description: Falta el email o la clave, tienen un formato inválido o el cuerpo no es JSON válido.
           content:
             application/json:
               schema:
@@ -207,6 +207,8 @@ paths:
                 pagina:
                   value:
                     error: pagina inválida
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
     post:
       tags: [Productos]
       summary: Crea un producto para la cooperativa autenticada
@@ -232,7 +234,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductoPropio"
         "400":
-          description: Datos del producto inválidos.
+          description: Datos del producto inválidos o el cuerpo no es JSON válido.
           content:
             application/json:
               schema:
@@ -281,7 +283,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Pedido"
         "400":
-          description: El cuerpo del pedido no es válido.
+          description: El cuerpo del pedido no es válido o no es JSON válido.
           content:
             application/json:
               schema:
@@ -392,7 +394,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Pedido"
         "400":
-          description: Identificador o estado inválidos.
+          description: Identificador o estado inválidos, o el cuerpo no es JSON válido.
           content:
             application/json:
               schema:
@@ -489,7 +491,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductoPropio"
         "400":
-          description: Identificador o datos inválidos.
+          description: Identificador o datos inválidos, o el cuerpo no es JSON válido.
           content:
             application/json:
               schema:
