@@ -207,6 +207,55 @@ paths:
                 pagina:
                   value:
                     error: pagina inválida
+    post:
+      tags: [Productos]
+      summary: Crea un producto para la cooperativa autenticada
+      operationId: crearProducto
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DatosProducto"
+            example:
+              nombre: Miel de monte
+              categoria: Almacén
+              precio: 1200
+              stock: 8
+      responses:
+        "201":
+          description: Producto creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductoPropio"
+        "400":
+          description: Datos del producto inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                nombre:
+                  value:
+                    error: nombre inválido
+                categoria:
+                  value:
+                    error: categoria inválida
+                precio:
+                  value:
+                    error: precio inválido
+                stock:
+                  value:
+                    error: stock inválido
+        "401":
+          $ref: "#/components/responses/NoAutenticado"
+        "403":
+          $ref: "#/components/responses/SinPermiso"
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
   /pedidos:
     post:
       tags: [Pedidos]
@@ -308,53 +357,68 @@ paths:
                 error: Pedido no encontrado
         "500":
           $ref: "#/components/responses/ErrorInterno"
-    post:
-      tags: [Productos]
-      summary: Crea un producto para la cooperativa autenticada
-      operationId: crearProducto
+  /pedidos/{id}/estado:
+    patch:
+      tags: [Pedidos]
+      summary: Cambia el estado de un pedido de la cooperativa autenticada
+      operationId: cambiarEstadoPedido
       security:
         - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DatosProducto"
+              type: object
+              required: [estado]
+              properties:
+                estado:
+                  type: string
+                  enum: [recibido, preparado, entregado]
             example:
-              nombre: Miel de monte
-              categoria: Almacén
-              precio: 1200
-              stock: 8
+              estado: preparado
       responses:
-        "201":
-          description: Producto creado.
+        "200":
+          description: Pedido con el estado actualizado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProductoPropio"
+                $ref: "#/components/schemas/Pedido"
         "400":
-          description: Datos del producto inválidos.
+          description: Identificador o estado inválidos.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-              examples:
-                nombre:
-                  value:
-                    error: nombre inválido
-                categoria:
-                  value:
-                    error: categoria inválida
-                precio:
-                  value:
-                    error: precio inválido
-                stock:
-                  value:
-                    error: stock inválido
+              example:
+                error: Solicitud inválida
         "401":
           $ref: "#/components/responses/NoAutenticado"
         "403":
           $ref: "#/components/responses/SinPermiso"
+        "404":
+          description: El pedido no existe o pertenece a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Pedido no encontrado
+        "409":
+          description: La transición de estado no es válida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Transición de estado no válida
         "500":
           $ref: "#/components/responses/ErrorInterno"
   /mis-productos:

@@ -196,6 +196,34 @@ export async function listarPedidos(
   });
 }
 
+export async function obtenerEstadoPedido(
+  db: Consultor,
+  pedidoId: number,
+  cooperativaId: number,
+): Promise<EstadoPedido | null> {
+  const resultado = await db.query<{ estado: EstadoPedido }>(
+    "SELECT estado FROM pedidos WHERE id = $1 AND cooperativa_id = $2",
+    [pedidoId, cooperativaId],
+  );
+  return resultado.rows[0]?.estado ?? null;
+}
+
+export async function actualizarEstadoPedido(
+  db: Consultor,
+  pedidoId: number,
+  cooperativaId: number,
+  estado: EstadoPedido,
+): Promise<FilaPedido | null> {
+  const resultado = await db.query<FilaPedido>(
+    `UPDATE pedidos
+     SET estado = $1, actualizado_en = now()
+     WHERE id = $2 AND cooperativa_id = $3
+     RETURNING id, cooperativa_id, comprador_id, estado, total, creado_en`,
+    [estado, pedidoId, cooperativaId],
+  );
+  return resultado.rows[0] ?? null;
+}
+
 export async function obtenerPedidoPorId(
   db: Consultor,
   id: number,
