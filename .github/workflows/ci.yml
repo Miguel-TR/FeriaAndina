@@ -1,34 +1,45 @@
 name: CI
 
+# Corre en cada PR hacia main y en cada push a main.
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
 
+# El token del workflow solo puede leer el repositorio.
 permissions:
   contents: read
 
+# Si llega un commit nuevo a la misma rama, cancela la corrida anterior.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  verificar:
+  test:
+    # Nombre del check que exige la regla de protección de main.
     name: Lint, tests y build
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # El proyecto vive en la carpeta del Módulo 6, no en la raíz del repo.
     defaults:
       run:
         working-directory: "Módulo 6 · Casos reales · Proyecto integrador"
     steps:
+      # Descarga el código del repositorio.
       - uses: actions/checkout@v7
+      # Instala Node 24 y reutiliza la caché de npm entre corridas.
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: "Módulo 6 · Casos reales · Proyecto integrador/package-lock.json"
+      # Instala exactamente las versiones del package-lock.json.
       - run: npm ci
+      # Chequeo de tipos de la API y del frontend.
       - run: npm run lint
+      # Tests de integración de la API y de componentes del frontend.
       - run: npm test
+      # Compila la API y el frontend.
       - run: npm run build
