@@ -59,6 +59,20 @@ Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
 - Decisión: 🟢 aceptar
 - Por qué: el workflow solo necesita leer el repositorio (`permissions: contents: read`), no usa secretos y no tiene `|| true` ni `continue-on-error`: si falla lint, tests o build, el PR queda en rojo.
 
+## Mantenimiento · Actualización de Vitest (`feature/01-actualizar-vitest`)
+
+### 1. `npm audit fix --force` sugerido por npm
+
+- Decisión: 🟡 ajustar
+- Por qué: `npm audit` reportaba 6 vulnerabilidades (2 críticas, 1 alta, 3 moderadas) en `tinypool`, `esbuild` y `@vitest/mocker`, todas traídas por Vitest 2 y solo en herramientas de desarrollo. El arreglo es un salto mayor de versión, así que se hizo a mano y en una rama propia en lugar de forzarlo.
+- Qué cambié: `vitest` de `^2.1.0` a `^5.1.2` en `api` y `frontend` (versión publicada el 25/11/2026, compatible con Vite 6.4 y Node 24). No hizo falta tocar tests ni configuración.
+- Evidencia: `npm audit` pasa a 0 vulnerabilidades; `npm ci`, `npm run lint`, `npm test` (5 + 4) y `npm run build` en verde.
+
+### 2. `vitest.config.ts` fuera del chequeo de tipos del frontend
+
+- Decisión: 🟢 aceptar (se revierte el ajuste de H0)
+- Por qué: en H0 hubo que excluirlo porque Vitest 2 traía su propia copia de Vite con tipos incompatibles. Vitest 5 usa el Vite del proyecto, así que el archivo vuelve a estar incluido en `frontend/tsconfig.json` y el lint lo revisa.
+
 ## Prueba de los tests
 
 Qué rompí a propósito y qué test falló:

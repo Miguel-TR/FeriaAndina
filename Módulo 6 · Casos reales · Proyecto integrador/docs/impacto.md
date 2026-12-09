@@ -9,6 +9,7 @@ Se completa al cerrar cada PR.
 | --- | --- | --- | --- |
 | H0 · Base del proyecto | Diagnóstico del repo, plan de 15 historias, estructura del monorepo, tests iniciales y contrato OpenAPI inicial | Rutas de datos (`api/data/`), nombres de ramas y documentos, para ajustarlos al `AGENTS.md` actualizado | El contrato sin autenticación y los estados `pendiente`/`cancelado` del Módulo 2 |
 | H1 · CI con GitHub Actions | Workflow de CI y verificación de las versiones de las acciones | Carpeta de trabajo y ruta de la caché, porque el proyecto no está en la raíz del repo | Nada |
+| Mantenimiento · Vitest 5 | Detección de las vulnerabilidades con `npm audit` y actualización verificada | Nada | `npm audit fix --force` sin revisar |
 
 ## Decisiones que tomó el equipo (y no la IA)
 
