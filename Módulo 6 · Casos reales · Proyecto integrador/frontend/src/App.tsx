@@ -3,6 +3,7 @@ import styles from "./App.module.css";
 import { useAppDispatch, useAppSelector } from "./hooks.js";
 import { Login } from "./sesion/Login.js";
 import { Encabezado } from "./sesion/Encabezado.js";
+import { GestionProductos } from "./productos/GestionProductos.js";
 import { comprobarApi } from "./salud/saludSlice.js";
 
 export function App() {
@@ -32,9 +33,7 @@ export function App() {
             <Encabezado />
             <section className={styles.panel}>
               {usuario.rol === "cooperativa" ? (
-                <p className={styles.bienvenida}>
-                  Gestión de tu cooperativa. Próximamente vas a ver tus productos y pedidos.
-                </p>
+                <GestionProductos />
               ) : (
                 <p className={styles.bienvenida}>
                   Catálogo y pedidos. Próximamente vas a poder armar tu compra.

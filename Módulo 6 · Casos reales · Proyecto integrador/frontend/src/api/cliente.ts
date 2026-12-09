@@ -13,6 +13,26 @@ export interface SesionIniciada {
   usuario: UsuarioAutenticado;
 }
 
+export interface ProductoPropio {
+  id: number;
+  nombre: string;
+  precio: number;
+  stock: number;
+  categoria: string;
+  activo: boolean;
+}
+
+export interface DatosProducto {
+  nombre: string;
+  categoria: string;
+  precio: number;
+  stock: number;
+}
+
+interface ListadoProductosPropios {
+  productos: ProductoPropio[];
+}
+
 interface ErrorApi {
   error: string;
 }
@@ -80,4 +100,37 @@ export function cerrarSesionApi(token: string): Promise<void> {
 
 export function obtenerUsuarioActualApi(token: string): Promise<UsuarioAutenticado> {
   return pedidoApi<UsuarioAutenticado>("/auth/yo", { method: "GET" }, token);
+}
+
+export function listarMisProductosApi(token: string): Promise<ProductoPropio[]> {
+  return pedidoApi<ListadoProductosPropios>("/mis-productos", {}, token).then(
+    (listado) => listado.productos,
+  );
+}
+
+export function crearProductoApi(
+  datos: DatosProducto,
+  token: string,
+): Promise<ProductoPropio> {
+  return pedidoApi<ProductoPropio>(
+    "/productos",
+    { method: "POST", body: JSON.stringify(datos) },
+    token,
+  );
+}
+
+export function editarProductoApi(
+  id: number,
+  datos: DatosProducto,
+  token: string,
+): Promise<ProductoPropio> {
+  return pedidoApi<ProductoPropio>(
+    `/productos/${id}`,
+    { method: "PUT", body: JSON.stringify(datos) },
+    token,
+  );
+}
+
+export function darDeBajaProductoApi(id: number, token: string): Promise<void> {
+  return pedidoApi<void>(`/productos/${id}`, { method: "DELETE" }, token);
 }

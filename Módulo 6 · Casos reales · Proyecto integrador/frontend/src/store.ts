@@ -1,12 +1,14 @@
 ﻿import { configureStore } from "@reduxjs/toolkit";
 import saludReducer from "./salud/saludSlice.js";
 import sesionReducer from "./sesion/sesionSlice.js";
+import productosReducer from "./productos/productosSlice.js";
 
 export function crearStore() {
   return configureStore({
     reducer: {
       salud: saludReducer,
       sesion: sesionReducer,
+      productos: productosReducer,
     },
   });
 }
