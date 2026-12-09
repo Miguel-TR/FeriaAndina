@@ -1,0 +1,69 @@
+openapi: 3.1.0
+info:
+  title: Feria Andina API
+  version: 0.1.0
+  description: >
+    API del MVP de Feria Andina. Toda respuesta de error tiene la forma
+    `{ "error": "mensaje" }`.
+servers:
+  - url: http://localhost:3001
+    description: Desarrollo local
+paths:
+  /salud:
+    get:
+      summary: Indica si la API está en funcionamiento
+      operationId: obtenerSalud
+      responses:
+        "200":
+          description: La API responde.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Salud"
+              example:
+                estado: ok
+        "500":
+          $ref: "#/components/responses/ErrorInterno"
+components:
+  schemas:
+    Salud:
+      type: object
+      required: [estado]
+      additionalProperties: false
+      properties:
+        estado:
+          type: string
+          enum: [ok]
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+          description: Mensaje legible en español, sin detalles internos.
+  responses:
+    JsonInvalido:
+      description: El cuerpo de la solicitud no es JSON válido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: JSON inválido
+    RutaNoEncontrada:
+      description: La ruta no existe.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Ruta no encontrada
+    ErrorInterno:
+      description: Error inesperado del servidor.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: Error interno
