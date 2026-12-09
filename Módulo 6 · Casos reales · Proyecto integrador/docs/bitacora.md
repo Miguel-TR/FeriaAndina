@@ -223,3 +223,23 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decision: aceptar
 - Por que: evita concatenar input y mantiene contrato de paginacion estable.
 - Evidencia: consultas con parametros $n y COUNT(*) OVER() en pi/data/cooperativas.ts y pi/data/productos.ts; test de paginacion con 	otal/	otalPaginas.
+
+## H8 - RF3 - Confirmar pedido (API) (`feature/08-pedidos-api`)
+
+### 1. Validación y cálculo en servidor dentro de transacción
+
+- Decisión: aceptar
+- Por qué: el total y los precios deben salir de la BD vigente; se valida forma en ruta (`items` no vacío, enteros > 0, sin `productoId` duplicados) y reglas de negocio en servicio/transacción.
+- Evidencia: `api/src/rutas/pedidos.ts`, `api/src/servicios/pedidos.ts`, `api/tests/pedidos.test.ts`.
+
+### 2. Descuento atómico de stock y rollback ante conflicto
+
+- Decisión: aceptar
+- Por qué: evita sobreventa y deja estado consistente ante stock insuficiente, producto inactivo/inexistente o mezcla de cooperativas.
+- Evidencia: `UPDATE ... WHERE activo = true AND stock >= $1` y verificación de filas afectadas en `api/data/pedidos.ts`; tests 409 con stock intacto y sin pedido creado.
+
+### 3. Control de acceso por pertenencia
+
+- Decisión: aceptar
+- Por qué: comprador/cooperativa solo ven sus pedidos; recurso ajeno no se revela.
+- Evidencia: filtros por `comprador_id`/`cooperativa_id` en `api/data/pedidos.ts` y test "devuelve 404 al consultar pedido ajeno".

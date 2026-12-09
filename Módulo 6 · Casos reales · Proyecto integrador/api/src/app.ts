@@ -3,6 +3,7 @@ import type { ClienteDb } from "../data/cliente.js";
 import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
 import { crearRutasAuth } from "./rutas/auth.js";
 import { crearRutasCooperativas } from "./rutas/cooperativas.js";
+import { crearRutasPedidos } from "./rutas/pedidos.js";
 import { crearRutasProductos } from "./rutas/productos.js";
 
 export function crearApp(db: ClienteDb) {
@@ -23,6 +24,7 @@ export function crearApp(db: ClienteDb) {
   app.use("/auth", crearRutasAuth(db));
   app.use("/cooperativas", crearRutasCooperativas(db));
   app.use("/productos", crearRutasProductos(db));
+  app.use("/pedidos", crearRutasPedidos(db));
 
   app.use(rutaNoEncontrada);
   app.use(manejarErrores);

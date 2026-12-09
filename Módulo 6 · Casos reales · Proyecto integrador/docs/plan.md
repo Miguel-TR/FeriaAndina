@@ -25,7 +25,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | H5 Â· CatÃ¡logo pÃºblico (API) | `feature/05-catalogo-api` | En revisión |
 | H6 Â· RF2 Â· ABM de productos (API) | `feature/06-productos-api` | Pendiente |
 | H7 Â· RF2 Â· GestiÃ³n de productos (frontend) | `feature/07-productos-front` | Pendiente |
-| H8 Â· RF3 Â· Confirmar pedido (API) | `feature/08-pedidos-api` | Pendiente |
+| H8 Â· RF3 Â· Confirmar pedido (API) | `feature/08-pedidos-api` | En revisión |
 | H9 Â· RF3 Â· CatÃ¡logo y carrito (frontend) | `feature/09-carrito-front` | Pendiente |
 | H10 Â· RF4 Â· Cambio de estado (API) | `feature/10-estado-api` | Pendiente |
 | H11 Â· RF4 Â· Pedidos de la cooperativa (frontend) | `feature/11-estado-front` | Pendiente |
@@ -202,6 +202,7 @@ H0 -> H1 -> H2 -> H3 -> H5 -> (H4, H6, H8 en paralelo) -> (H7, H9, H10, H12) -> 
 - LÃ­mite de intentos de login por IP o por usuario.
 - App nativa.
 - CancelaciÃ³n de pedidos con devoluciÃ³n de stock.
+
 
 
 
