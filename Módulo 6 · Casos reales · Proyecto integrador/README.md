@@ -24,6 +24,11 @@ npm run build   # compila la API (api/dist) y el frontend (frontend/dist)
 
 El puerto de la API se puede cambiar con la variable de entorno `PORT` (ver `.env.example`).
 
+## Integración continua
+
+Cada PR hacia `main` corre `npm ci`, `npm run lint`, `npm test` y `npm run build` con
+GitHub Actions. El workflow está en `.github/workflows/ci.yml`, en la raíz del repositorio.
+
 ## Estructura
 
 ```text
