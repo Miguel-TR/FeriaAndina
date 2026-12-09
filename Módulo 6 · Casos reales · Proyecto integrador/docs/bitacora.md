@@ -95,6 +95,47 @@ Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
 - Decisión: 🟡 ajustar
 - Por qué: con un `app` único todos los tests compartirían la misma base. `api/src/app.ts` exporta `crearApp(db)` y `GET /salud` consulta la base.
 
+## H3 · RF1 · Login y roles en la API (`feature/03-login-api`)
+
+### 1. Responder distinto según falle el email o la clave
+
+- Decisión: 🔴 descartar
+- Por qué: un mensaje como "usuario no encontrado" le confirma a cualquiera qué emails están registrados. La API responde siempre `401 { "error": "Credenciales inválidas" }`, también para un usuario inactivo.
+- Qué cambié: además del mensaje, el servicio verifica la clave contra un hash señuelo cuando el email no existe, para que el tiempo de respuesta tampoco delate si el email está registrado.
+- Evidencia: test "responde el mismo 401 ante..." con clave incorrecta, email inexistente e intentos de inyección. El tiempo de respuesta no tiene test.
+
+### 2. Token de sesión
+
+- Decisión: 🟢 aceptar
+- Por qué: token opaco de 32 bytes de `crypto.randomBytes`; en la base se guarda su SHA-256. La sesión dura 8 horas y la vigencia se compara en la consulta (`vence_en > now()`).
+- Evidencia: tests "guarda en la base el hash del token y no el token" y "no acepta el hash guardado en la base como si fuera el token".
+
+### 3. Mensajes distintos para token ausente, inválido y vencido
+
+- Decisión: 🟡 ajustar
+- Por qué: distinguir "vencido" de "inexistente" le dice a quien prueba tokens cuáles existieron. `autenticar` responde el mismo `401 { "error": "Sesión inválida o vencida" }` en los tres casos, con `WWW-Authenticate: Bearer`.
+
+### 4. `403` para rol equivocado
+
+- Decisión: 🟢 aceptar
+- Por qué: es la decisión del plan. Sin sesión se responde `401`; con sesión y rol incorrecto, `403`. El `404` queda para recursos de otra cooperativa (H6 y H10).
+- Evidencia: tests de `exigirRol`, incluido "responde 401, y no 403, si no hay sesión".
+
+### 5. Validación del cuerpo del login
+
+- Decisión: 🟡 ajustar
+- Por qué: validar solo "que vengan los campos" dejaba pasar números, objetos, listas y claves enormes que obligan a calcular `scrypt` sobre textos gigantes.
+- Qué cambié: `email` debe ser texto con formato de email y hasta 254 caracteres; `clave`, texto de 1 a 200. Se responde `400` antes de tocar la base.
+
+### 6. Campo `clave` y no `password`
+
+- Decisión: 🟢 aceptar
+- Por qué: los nombres del dominio van en español (regla de `AGENTS.md`) y coincide con `clave_hash` de la base.
+
+### Pendiente conocido
+
+- No hay límite de intentos de login por IP o por usuario. Hacerlo bien requiere guardar los intentos o sumar una dependencia; queda fuera del MVP.
+
 ## Mantenimiento · Actualización de Vitest (`feature/01-actualizar-vitest`)
 
 ### 1. `npm audit fix --force` sugerido por npm
@@ -121,6 +162,14 @@ Falló: "rechaza stock negativo" (esquema.test.ts) y
        "revierte todo si una sentencia viola una restricción" (cliente.test.ts).
        Resultado: 2 fallidos | 65 aprobados (67).
 Luego restauré la restricción y la suite volvió a 67 aprobados.
+
+H3
+Rompí: en api/data/sesiones.ts quité "AND s.vence_en > now()" de la consulta
+       que busca el usuario de una sesión.
+Regla: una sesión vencida no autentica a nadie.
+Falló: "responde 401 si la sesión venció" (auth.test.ts).
+       Resultado: 1 fallido | 46 aprobados (47).
+Luego restauré la condición y el archivo volvió a 47 aprobados.
 ```
 
 ## Lo que sumaría al AGENTS.md

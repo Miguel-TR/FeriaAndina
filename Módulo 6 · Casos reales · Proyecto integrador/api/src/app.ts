@@ -1,6 +1,7 @@
 import express from "express";
 import type { ClienteDb } from "../data/cliente.js";
 import { manejarErrores, rutaNoEncontrada } from "./middleware/errores.js";
+import { crearRutasAuth } from "./rutas/auth.js";
 
 export function crearApp(db: ClienteDb) {
   const app = express();
@@ -16,6 +17,8 @@ export function crearApp(db: ClienteDb) {
       return next(error);
     }
   });
+
+  app.use("/auth", crearRutasAuth(db));
 
   app.use(rutaNoEncontrada);
   app.use(manejarErrores);

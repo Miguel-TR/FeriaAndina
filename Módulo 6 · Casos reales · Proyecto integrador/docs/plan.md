@@ -19,8 +19,8 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | --- | --- | --- |
 | H0 · Base del proyecto | `feature/00-base-proyecto` | Fusionada (PR #2) |
 | H1 · CI con GitHub Actions | `feature/01-ci` | Fusionada (PR #3 y #4) |
-| H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | En revisión |
-| H3 · RF1 · Login y roles (API) | `feature/03-login-api` | Pendiente |
+| H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | Fusionada (PR #6) |
+| H3 · RF1 · Login y roles (API) | `feature/03-login-api` | En revisión |
 | H4 · RF1 · Login y sesión (frontend) | `feature/04-login-front` | Pendiente |
 | H5 · Catálogo público (API) | `feature/05-catalogo-api` | Pendiente |
 | H6 · RF2 · ABM de productos (API) | `feature/06-productos-api` | Pendiente |
@@ -199,5 +199,6 @@ H0 -> H1 -> H2 -> H3 -> H5 -> (H4, H6, H8 en paralelo) -> (H7, H9, H10, H12) -> 
 - Pagos en línea.
 - Envíos con seguimiento.
 - Notificaciones (mail o mensajería) ante cambios de estado.
+- Límite de intentos de login por IP o por usuario.
 - App nativa.
 - Cancelación de pedidos con devolución de stock.
