@@ -2,6 +2,8 @@
 import saludReducer from "./salud/saludSlice.js";
 import sesionReducer from "./sesion/sesionSlice.js";
 import productosReducer from "./productos/productosSlice.js";
+import catalogoReducer from "./catalogo/catalogoSlice.js";
+import carritoReducer from "./carrito/carritoSlice.js";
 
 export function crearStore() {
   return configureStore({
@@ -9,6 +11,8 @@ export function crearStore() {
       salud: saludReducer,
       sesion: sesionReducer,
       productos: productosReducer,
+      catalogo: catalogoReducer,
+      carrito: carritoReducer,
     },
   });
 }
