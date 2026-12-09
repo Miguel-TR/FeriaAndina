@@ -18,7 +18,7 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | Historia | Rama | Estado |
 | --- | --- | --- |
 | H0 · Base del proyecto | `feature/00-base-proyecto` | Fusionada (PR #2) |
-| H1 · CI con GitHub Actions | `feature/01-ci` | Pendiente |
+| H1 · CI con GitHub Actions | `feature/01-ci` | En revisión |
 | H2 · Base de datos y acceso a datos | `feature/02-base-de-datos` | Pendiente |
 | H3 · RF1 · Login y roles (API) | `feature/03-login-api` | Pendiente |
 | H4 · RF1 · Login y sesión (frontend) | `feature/04-login-front` | Pendiente |

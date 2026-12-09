@@ -34,6 +34,25 @@ Una entrada por historia. Cada hallazgo lleva evidencia y veredicto:
 - Por qué: un test de solo render no prueba nada (regla de `AGENTS.md`). `App` consulta `GET /salud` con un thunk que maneja carga, éxito y error.
 - Evidencia: `frontend/src/App.test.tsx` cubre API conectada, sin red, respuesta con error y respuesta con forma inesperada.
 
+## H1 · CI con GitHub Actions (`feature/01-ci`)
+
+### 1. Workflow de CI del manual del Módulo 5
+
+- Decisión: 🟡 ajustar
+- Por qué: el ejemplo asume que el proyecto está en la raíz del repositorio. Acá vive en la carpeta del Módulo 6, así que sin `working-directory` y `cache-dependency-path` el `npm ci` no encuentra el `package-lock.json`.
+- Qué cambié: `defaults.run.working-directory` y la ruta del lock para la caché, ambas entre comillas porque el nombre de la carpeta tiene espacios, tildes y `·`.
+
+### 2. Versiones de las acciones
+
+- Decisión: 🟢 aceptar
+- Por qué: `actions/checkout@v7` y `actions/setup-node@v7` son las del manual; se comprobó contra las etiquetas publicadas en los repositorios oficiales que `v7` es la última versión mayor de las dos.
+- Evidencia: `git ls-remote --tags` sobre `github.com/actions/checkout` y `github.com/actions/setup-node`.
+
+### 3. Permisos, secretos y fallas silenciosas
+
+- Decisión: 🟢 aceptar
+- Por qué: el workflow solo necesita leer el repositorio (`permissions: contents: read`), no usa secretos y no tiene `|| true` ni `continue-on-error`: si falla lint, tests o build, el PR queda en rojo.
+
 ## Prueba de los tests
 
 Qué rompí a propósito y qué test falló:
