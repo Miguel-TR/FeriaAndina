@@ -24,10 +24,10 @@ Una historia se cierra con `npm run lint`, `npm test` y `npm run build` en verde
 | H4 · RF1 · Login y sesión (frontend) | `feature/04-login-front` | Fusionada (PR #8) |
 | H5 · Catálogo público (API) | `feature/05-catalogo-api` | Fusionada (PR #9) |
 | H6 · RF2 · ABM de productos (API) | `feature/06-productos-api` | Fusionada (PR #11) |
-| H7 · RF2 · Gestión de productos (frontend) | `feature/07-productos-front` | En revisión |
+| H7 · RF2 · Gestión de productos (frontend) | `feature/07-productos-front` | Fusionada (PR #12) |
 | H8 · RF3 · Confirmar pedido (API) | `feature/08-pedidos-api` | Fusionada (PR #10) |
-| H9 · RF3 · Catálogo y carrito (frontend) | `feature/09-carrito-front` | En revisión |
-| H10 · RF4 · Cambio de estado (API) | `feature/10-estado-api` | Pendiente |
+| H9 · RF3 · Catálogo y carrito (frontend) | `feature/09-carrito-front` | Fusionada (PR #13) |
+| H10 · RF4 · Cambio de estado (API) | `feature/10-estado-api` | En revisión |
 | H11 · RF4 · Pedidos de la cooperativa (frontend) | `feature/11-estado-front` | Pendiente |
 | H12 · RF5 · Panel de ventas (API) | `feature/12-panel-api` | Pendiente |
 | H13 · RF5 · Panel de ventas (frontend) | `feature/13-panel-front` | Pendiente |

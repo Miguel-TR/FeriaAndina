@@ -316,3 +316,29 @@ Luego restauré la condición y el archivo volvió a 47 aprobados.
 - Decisión: ajustar
 - Por qué: al confirmarse el pedido el carrito se vacía; si el componente viviera dentro del condicional de "hay ítems" el mensaje de éxito se desmontaría al instante. Se renderiza siempre y el botón se deshabilita con el carrito vacío.
 - Evidencia: `frontend/src/carrito/Carrito.tsx` y `ConfirmarPedido.tsx`; test "confirma el pedido y muestra el éxito".
+
+## H10 - RF4 - Cambio de estado (API) (`feature/10-estado-api`)
+
+### 1. Transiciones como tabla declarativa en el servicio
+
+- Decisión: aceptar
+- Por qué: `esTransicionValida` es una función pura sobre `TRANSICIONES_ESTADO` (`recibido -> preparado -> entregado`, sin retrocesos ni repetición); los tests unitarios cubren todos los pares sin tocar la base.
+- Evidencia: `api/src/servicios/pedidos.ts`; `api/tests/pedidos.calculos.test.ts`.
+
+### 2. Aislamiento por cooperativa en el UPDATE (A01)
+
+- Decisión: ajustar
+- Por qué: la consulta previa (`obtenerPedidoPorId` filtrado por `cooperativa_id`) ya devuelve 404 para pedidos ajenos, y `actualizarEstadoPedido` repite el filtro `id = $2 AND cooperativa_id = $3` en el propio UPDATE, así que aunque dos cooperativas actuaran en paralelo nadie puede tocar un pedido ajeno.
+- Evidencia: `api/data/pedidos.ts` (`obtenerEstadoPedido`, `actualizarEstadoPedido`); test "una cooperativa no puede cambiar el estado de un pedido ajeno" verifica 404 y estado intacto.
+
+### 3. `cooperativaId` solo desde `req.usuario`
+
+- Decisión: aceptar
+- Por qué: la ruta toma la cooperativa exclusivamente del token autenticado (nunca del body ni de la URL) y responde 403 si un usuario sin `cooperativaId` llegara hasta el servicio.
+- Evidencia: `api/src/rutas/pedidos.ts`; `PATCH /pedidos/:id/estado`.
+
+### 4. Corrección del contrato OpenAPI
+
+- Decisión: ajustar
+- Por qué: `POST /productos` estaba documentado por error bajo `/pedidos/{id}` (residuo del merge de H6/H8); se movió a `/productos` y se agregó `PATCH /pedidos/{id}/estado` con sus respuestas 400/401/403/404/409.
+- Evidencia: `docs/openapi.yaml` validado con parser YAML (11 paths).

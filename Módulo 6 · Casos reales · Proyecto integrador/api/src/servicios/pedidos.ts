@@ -1,12 +1,14 @@
 ﻿import { ErrorDeDominio } from "../dominio/errores.js";
 import type { ClienteDb, Consultor } from "../../data/cliente.js";
 import {
+  actualizarEstadoPedido,
   descontarStock,
   insertarItemPedido,
   insertarPedido,
   listarPedidos as listarPedidosDb,
   obtenerPedidoPorId as obtenerPedidoPorIdDb,
   obtenerProductosParaPedido,
+  type EstadoPedido,
   type ItemPedido,
   type ItemPedidoInput,
   type Pedido,
@@ -127,6 +129,46 @@ export async function listarPedidos(
     return [];
   }
   return listarPedidosDb(db, { rol: "cooperativa", cooperativaId: usuario.cooperativaId });
+}
+
+const TRANSICIONES_ESTADO: Record<EstadoPedido, readonly EstadoPedido[]> = {
+  recibido: ["preparado"],
+  preparado: ["entregado"],
+  entregado: [],
+};
+
+export function esTransicionValida(actual: EstadoPedido, siguiente: EstadoPedido): boolean {
+  return TRANSICIONES_ESTADO[actual].includes(siguiente);
+}
+
+export async function cambiarEstadoPedido(
+  db: Consultor,
+  pedidoId: number,
+  cooperativaId: number,
+  nuevoEstado: EstadoPedido,
+): Promise<Pedido> {
+  const pedido = await obtenerPedidoPorIdDb(db, pedidoId, {
+    rol: "cooperativa",
+    cooperativaId,
+  });
+
+  if (pedido === null) {
+    throw new ErrorDeDominio("Pedido no encontrado", 404);
+  }
+  if (!esTransicionValida(pedido.estado, nuevoEstado)) {
+    throw new ErrorDeDominio("Transición de estado no válida", 409);
+  }
+
+  const actualizado = await actualizarEstadoPedido(db, pedidoId, cooperativaId, nuevoEstado);
+  if (actualizado === null) {
+    throw new ErrorDeDominio("Pedido no encontrado", 404);
+  }
+
+  const completo = await obtenerPedidoPorIdDb(db, pedidoId, {
+    rol: "cooperativa",
+    cooperativaId,
+  });
+  return completo ?? pedido;
 }
 
 export async function obtenerPedido(
