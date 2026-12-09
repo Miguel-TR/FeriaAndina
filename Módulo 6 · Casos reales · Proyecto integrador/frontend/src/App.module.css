@@ -1,0 +1,56 @@
+.pagina {
+  min-height: 100vh;
+  font-family: system-ui, sans-serif;
+  color: #2f2418;
+  background: #fffaf2;
+}
+
+.encabezado {
+  padding: 1rem;
+  color: #fffaf2;
+  background: #8a3b12;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.bajada {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+}
+
+.contenido {
+  padding: 1rem;
+}
+
+.estado,
+.aviso {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d8c9b2;
+  background: #ffffff;
+}
+
+.aviso {
+  border-color: #b3261e;
+  color: #8c1d18;
+}
+
+@media (min-width: 48rem) {
+  .encabezado {
+    padding: 1.5rem 2rem;
+  }
+
+  .titulo {
+    font-size: 2rem;
+  }
+
+  .contenido {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+}
