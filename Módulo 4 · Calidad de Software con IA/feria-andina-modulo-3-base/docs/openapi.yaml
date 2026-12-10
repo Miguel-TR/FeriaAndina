@@ -6,8 +6,8 @@ info:
     API del catálogo y de pedidos de Feria Andina.
 
     `GET /productos` está implementado en `api/src/rutas/productos.ts`.
-    Los endpoints de `/pedidos` describen el contrato acordado, pero todavía no
-    tienen implementación en `api/src/rutas/`.
+    En `/pedidos`, `POST` ya crea el pedido y descuenta stock; `GET` lista y
+    detalla, y `PATCH .../estado` sigue siendo un esqueleto (`501`).
 
     Todas las respuestas de error tienen la forma `{ "error": "mensaje" }`.
 servers:
@@ -207,16 +207,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "501":
-          description: |
-            Creación todavía no implementada (esqueleto). El cuerpo se valida y
-            se verifican existencias, pero no se persiste ni se descuenta stock.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-              example:
-                error: Creación de pedidos no implementada
 
   /pedidos/{id}:
     get:

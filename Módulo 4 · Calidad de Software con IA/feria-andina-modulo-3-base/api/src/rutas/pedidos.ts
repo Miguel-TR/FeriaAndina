@@ -6,10 +6,14 @@ import {
   obtenerPedido,
   type FiltrosPedido,
 } from "../db/cliente.js";
+import {
+  ProductoDeOtraCooperativaError,
+  ProductoNoEncontradoError,
+  StockInsuficienteError,
+  type ServicioPedidos,
+} from "../servicios/pedidos.js";
 import type { EstadoPedido } from "../tipos.js";
 import { esEnteroPositivo, parsearEnteroPositivo } from "../validacion.js";
-
-export const pedidosRouter = Router();
 
 const ESTADOS: readonly EstadoPedido[] = [
   "pendiente",
@@ -121,107 +125,118 @@ function parsearPedido(cuerpo: unknown): ResultadoEntrada {
   };
 }
 
-pedidosRouter.get("/", async (req, res, next) => {
-  const filtros: FiltrosPedido = {};
+export function crearRouterPedidos(servicio: ServicioPedidos): Router {
+  const router = Router();
 
-  if (req.query.cooperativaId !== undefined) {
-    const cooperativaId = parsearEnteroPositivo(req.query.cooperativaId);
-    if (cooperativaId === null) {
-      return res.status(400).json({ error: "cooperativaId inválido" });
+  router.get("/", async (req, res, next) => {
+    const filtros: FiltrosPedido = {};
+
+    if (req.query.cooperativaId !== undefined) {
+      const cooperativaId = parsearEnteroPositivo(req.query.cooperativaId);
+      if (cooperativaId === null) {
+        return res.status(400).json({ error: "cooperativaId inválido" });
+      }
+      filtros.cooperativaId = cooperativaId;
     }
-    filtros.cooperativaId = cooperativaId;
-  }
 
-  if (req.query.estado !== undefined) {
-    if (!esEstadoPedido(req.query.estado)) {
+    if (req.query.estado !== undefined) {
+      if (!esEstadoPedido(req.query.estado)) {
+        return res.status(400).json({ error: "Estado de pedido inválido" });
+      }
+      filtros.estado = req.query.estado;
+    }
+
+    try {
+      const pedidos = await listarPedidos(filtros);
+      return res.status(200).json(pedidos);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.post("/", async (req, res, next) => {
+    const resultado = parsearPedido(req.body);
+    if (!resultado.ok) {
+      return res.status(400).json({ error: resultado.error });
+    }
+
+    const { pedido } = resultado;
+
+    try {
+      if (!(await existeCooperativa(pedido.cooperativaId))) {
+        return res.status(404).json({ error: "Cooperativa no encontrada" });
+      }
+
+      for (const item of pedido.items) {
+        if (!(await existeProducto(item.productoId))) {
+          return res.status(404).json({ error: "Producto no encontrado" });
+        }
+      }
+
+      const creado = await servicio.crearPedido(pedido);
+      return res.status(201).json(creado);
+    } catch (error) {
+      if (error instanceof StockInsuficienteError) {
+        return res.status(409).json({ error: error.message });
+      }
+      if (error instanceof ProductoDeOtraCooperativaError) {
+        return res.status(409).json({ error: error.message });
+      }
+      if (error instanceof ProductoNoEncontradoError) {
+        return res.status(404).json({ error: error.message });
+      }
+      return next(error);
+    }
+  });
+
+  router.get("/:id", async (req, res, next) => {
+    const pedidoId = parsearEnteroPositivo(req.params.id);
+    if (pedidoId === null) {
+      return res
+        .status(400)
+        .json({ error: "Identificador de pedido inválido" });
+    }
+
+    try {
+      const pedido = await obtenerPedido(pedidoId);
+      if (pedido === null) {
+        return res.status(404).json({ error: "Pedido no encontrado" });
+      }
+      return res.status(200).json(pedido);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.patch("/:id/estado", async (req, res, next) => {
+    const pedidoId = parsearEnteroPositivo(req.params.id);
+    if (pedidoId === null) {
+      return res
+        .status(400)
+        .json({ error: "Identificador de pedido inválido" });
+    }
+
+    const cuerpo: unknown = req.body;
+    const estado = esObjeto(cuerpo) ? cuerpo.estado : undefined;
+    if (!esEstadoDeCambio(estado)) {
       return res.status(400).json({ error: "Estado de pedido inválido" });
     }
-    filtros.estado = req.query.estado;
-  }
 
-  try {
-    const pedidos = await listarPedidos(filtros);
-    return res.status(200).json(pedidos);
-  } catch (error) {
-    return next(error);
-  }
-});
-
-pedidosRouter.post("/", async (req, res, next) => {
-  const resultado = parsearPedido(req.body);
-  if (!resultado.ok) {
-    return res.status(400).json({ error: resultado.error });
-  }
-
-  const { pedido } = resultado;
-
-  try {
-    if (!(await existeCooperativa(pedido.cooperativaId))) {
-      return res.status(404).json({ error: "Cooperativa no encontrada" });
-    }
-
-    for (const item of pedido.items) {
-      if (!(await existeProducto(item.productoId))) {
-        return res.status(404).json({ error: "Producto no encontrado" });
+    try {
+      const pedido = await obtenerPedido(pedidoId);
+      if (pedido === null) {
+        return res.status(404).json({ error: "Pedido no encontrado" });
       }
+
+      // TODO: validar la transición de estado (409) y devolver el stock al
+      // cancelar, dentro de la misma transacción.
+      return res
+        .status(501)
+        .json({ error: "Cambio de estado no implementado" });
+    } catch (error) {
+      return next(error);
     }
+  });
 
-    // TODO: validar las reglas de negocio (409), calcular totales y descontar
-    // stock en una única transacción antes de crear el pedido. Mientras tanto
-    // la creación responde 501 para no simular una operación que no persiste.
-    return res
-      .status(501)
-      .json({ error: "Creación de pedidos no implementada" });
-  } catch (error) {
-    return next(error);
-  }
-});
-
-pedidosRouter.get("/:id", async (req, res, next) => {
-  const pedidoId = parsearEnteroPositivo(req.params.id);
-  if (pedidoId === null) {
-    return res
-      .status(400)
-      .json({ error: "Identificador de pedido inválido" });
-  }
-
-  try {
-    const pedido = await obtenerPedido(pedidoId);
-    if (pedido === null) {
-      return res.status(404).json({ error: "Pedido no encontrado" });
-    }
-    return res.status(200).json(pedido);
-  } catch (error) {
-    return next(error);
-  }
-});
-
-pedidosRouter.patch("/:id/estado", async (req, res, next) => {
-  const pedidoId = parsearEnteroPositivo(req.params.id);
-  if (pedidoId === null) {
-    return res
-      .status(400)
-      .json({ error: "Identificador de pedido inválido" });
-  }
-
-  const cuerpo: unknown = req.body;
-  const estado = esObjeto(cuerpo) ? cuerpo.estado : undefined;
-  if (!esEstadoDeCambio(estado)) {
-    return res.status(400).json({ error: "Estado de pedido inválido" });
-  }
-
-  try {
-    const pedido = await obtenerPedido(pedidoId);
-    if (pedido === null) {
-      return res.status(404).json({ error: "Pedido no encontrado" });
-    }
-
-    // TODO: validar la transición de estado (409) y devolver el stock al
-    // cancelar, dentro de la misma transacción.
-    return res
-      .status(501)
-      .json({ error: "Cambio de estado no implementado" });
-  } catch (error) {
-    return next(error);
-  }
-});
+  return router;
+}

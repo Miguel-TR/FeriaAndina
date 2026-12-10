@@ -110,14 +110,6 @@ describe("POST /pedidos", () => {
     expect(response.body).toEqual({ error: "Producto no encontrado" });
   });
 
-  it("responde 501 en el camino feliz porque la creación está pendiente", async () => {
-    const response = await request(app).post("/pedidos").send(pedidoValido);
-
-    expect(response.status).toBe(501);
-    expect(response.body).toEqual({
-      error: "Creación de pedidos no implementada",
-    });
-  });
 });
 
 describe("GET /pedidos/:id", () => {

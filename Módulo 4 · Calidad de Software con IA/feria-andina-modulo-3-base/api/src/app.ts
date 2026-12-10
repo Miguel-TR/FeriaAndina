@@ -1,20 +1,40 @@
 import express from "express";
-import { pedidosRouter } from "./rutas/pedidos.js";
+import { crearAlmacenPedidosArchivo } from "./db/almacenPedidos.js";
+import { crearRouterPedidos } from "./rutas/pedidos.js";
 import { productosRouter } from "./rutas/productos.js";
+import {
+  crearServicioPedidos,
+  type ServicioPedidos,
+} from "./servicios/pedidos.js";
 
-export const app = express();
+export interface DependenciasApp {
+  servicioPedidos?: ServicioPedidos;
+}
 
-app.use(express.json());
-app.use("/productos", productosRouter);
-app.use("/pedidos", pedidosRouter);
+export function crearApp(dependencias: DependenciasApp = {}) {
+  const app = express();
 
-app.use(
-  (
-    _error: unknown,
-    _req: express.Request,
-    res: express.Response,
-    _next: express.NextFunction,
-  ) => {
-    return res.status(500).json({ error: "Error interno" });
-  },
-);
+  app.use(express.json());
+
+  const servicioPedidos =
+    dependencias.servicioPedidos ??
+    crearServicioPedidos(crearAlmacenPedidosArchivo());
+
+  app.use("/productos", productosRouter);
+  app.use("/pedidos", crearRouterPedidos(servicioPedidos));
+
+  app.use(
+    (
+      _error: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction,
+    ) => {
+      return res.status(500).json({ error: "Error interno" });
+    },
+  );
+
+  return app;
+}
+
+export const app = crearApp();

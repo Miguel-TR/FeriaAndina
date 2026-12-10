@@ -17,7 +17,7 @@ export interface ClienteDb {
   query<T>(texto: string, valores?: unknown[]): Promise<ResultadoConsulta<T>>;
 }
 
-interface CatalogoData {
+export interface CatalogoData {
   cooperativas: Cooperativa[];
   clientes: Cliente[];
   productos: Producto[];
