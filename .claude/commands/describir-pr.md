@@ -7,7 +7,8 @@ Redactá la descripción de un pull request para el cambio actual.
 
 Antes de escribir, revisá la evidencia real del repositorio:
 
-1. `git status`, `git diff` y `git log --oneline` contra la rama base (`main`).
+1. `git diff main...HEAD` como fuente principal del cambio, más `git status` y
+   `git log --oneline main..HEAD` para contexto.
 2. Los archivos tocados y sus tests.
 3. El `AGENTS.md` del proyecto involucrado (reglas, stack y comandos).
 

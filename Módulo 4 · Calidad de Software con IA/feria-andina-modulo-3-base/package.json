@@ -16,7 +16,8 @@
     "lint": "npm run lint:api && npm run lint:frontend",
     "lint:api": "node node_modules/typescript/bin/tsc --noEmit -p api/tsconfig.json",
     "lint:frontend": "node node_modules/typescript/bin/tsc --noEmit -p frontend/tsconfig.json",
-    "check": "npm run lint && npm test"
+    "check": "npm run lint && npm test",
+    "db:reset": "node scripts/reset-db.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
