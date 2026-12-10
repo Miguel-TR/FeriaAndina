@@ -1,13 +1,35 @@
 # Feria Andina
 
-Catálogo de productos de las cooperativas de la Quebrada, con una API en Express y un
-frontend en React, TypeScript y Redux Toolkit. El backend lee los datos de ejemplo
-desde `api/data/catalogo.json` y expone `GET /productos`.
+Catálogo de productos de las cooperativas de la Quebrada. El repositorio es un
+monorepo de npm workspaces con una API en Express + TypeScript (`api/`) y un
+frontend en React + Redux Toolkit (`frontend/`).
+
+La API lee cooperativas, productos y pedidos desde `api/data/catalogo.json` y
+persiste allí los pedidos creados. El archivo `api/data/catalogo.inicial.json` es
+la semilla inmutable que usa `npm run db:reset`.
+
+## Estructura
+
+```text
+api/
+  data/catalogo.json          datos de trabajo (se modifican al crear pedidos)
+  data/catalogo.inicial.json  semilla para restaurar los datos
+  src/rutas/                  rutas HTTP de productos y pedidos
+  src/servicios/              reglas de negocio y transacción de stock
+  src/db/                     acceso a datos y persistencia del JSON
+  tests/                      tests de API con Vitest y Supertest
+frontend/
+  src/catalogo/               componentes, slice de Redux y tests
+docs/                         OpenAPI y bitácoras de decisiones
+scripts/reset-db.mjs          restauración determinista de datos
+.github/workflows/ci.yml      pipeline del proyecto
+.claude/commands/             comandos de IA del equipo
+```
 
 ## Requisitos
 
-- Node.js 24 (la misma versión que usa el workflow de CI).
-- npm.
+- Node.js 20 o 22 (las versiones que prueba el CI).
+- npm, incluido con Node.
 
 ## Instalación
 
@@ -21,8 +43,6 @@ Para reinstalar respetando exactamente `package-lock.json` (lo que hace CI):
 npm ci
 ```
 
-El proyecto usa npm workspaces: `api` y `frontend`.
-
 ## Scripts
 
 Todos los scripts se ejecutan desde la raíz del proyecto.
@@ -30,8 +50,8 @@ Todos los scripts se ejecutan desde la raíz del proyecto.
 | Script | Qué hace |
 | --- | --- |
 | `npm run dev` | Levanta la API y el frontend en paralelo con `concurrently`. |
-| `npm run dev:api` | Levanta solo la API con `tsx` (por defecto en `http://localhost:3001`). |
-| `npm run dev:frontend` | Levanta solo el frontend con Vite (en `http://localhost:5173`). |
+| `npm run dev:api` | Levanta solo la API con `tsx` y carga `.env` si existe. |
+| `npm run dev:frontend` | Levanta solo el frontend con Vite. |
 | `npm test` | Corre `test:api` y después `test:frontend`. |
 | `npm run test:api` | Tests de la API con Vitest y Supertest. |
 | `npm run test:frontend` | Tests de componentes con Vitest y Testing Library. |
@@ -39,59 +59,62 @@ Todos los scripts se ejecutan desde la raíz del proyecto.
 | `npm run lint:api` | Chequeo de tipos de la API con `tsc --noEmit`. |
 | `npm run lint:frontend` | Chequeo de tipos del frontend con `tsc --noEmit`. |
 | `npm run check` | Corre `lint` y después `test`. Es el chequeo completo antes de commitear. |
+| `npm run db:reset` | Restaura `api/data/catalogo.json` desde `api/data/catalogo.inicial.json`. |
 
 ## Variables de entorno
 
-Solo hay una variable, opcional, y se lee en `api/src/server.ts`:
+Se leen en la API y se cargan desde `.env` cuando existe (`npm run dev:api` y
+`npm run dev`). El archivo `.env` está ignorado por Git.
 
 | Variable | Valor por defecto | Uso |
 | --- | --- | --- |
 | `PORT` | `3001` | Puerto donde escucha la API. |
+| `COOPERATIVA_TOKENS` | vacío (fail-closed) | Tokens de `/pedidos` en formato `token:cooperativaId`, separados por coma. |
 
-El archivo `.env` está ignorado por Git. Para cambiar el puerto, copiá el ejemplo y
-ajustá el valor:
+Para crear el archivo local a partir del ejemplo:
 
 ```bash
 cp .env.example .env
 ```
 
-`npm run dev:api` (y `npm run dev`) cargan `.env` si existe. Si no lo creás, se usa
-`PORT` del entorno o el valor por defecto `3001`.
+`COOPERATIVA_TOKENS` asocia cada token opaco con una cooperativa. Las entradas
+inválidas se ignoran y, si la variable falta o el token no existe, `/pedidos`
+responde `401`. Los valores de `.env.example` son placeholders de desarrollo:
 
-El frontend no usa variables de entorno: Vite hace proxy de `/productos` a
-`http://localhost:3001` (ver `frontend/vite.config.ts`).
+```text
+COOPERATIVA_TOKENS=token-cooperativa-10:10,token-cooperativa-20:20
+```
+
+El frontend no usa variables de entorno: Vite hace proxy de `/productos` y
+`/pedidos` a `http://localhost:3001` (ver `frontend/vite.config.ts`).
 
 ## Puesta en marcha
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 La API queda en `http://localhost:3001` y el frontend en `http://localhost:5173`.
+Para descartar pedidos y cambios de stock locales, ejecutá `npm run db:reset`.
 
-Para probar el endpoint directamente:
+Para probar el catálogo directamente:
 
 ```text
 GET http://localhost:3001/productos?cooperativaId=10&pagina=1
 ```
 
-## Verificación
-
-Antes de dar por bueno un cambio:
+Para probar un endpoint autenticado con el token de ejemplo de la cooperativa 10:
 
 ```bash
-npm run check
+curl -H "Authorization: Bearer token-cooperativa-10" \
+  "http://localhost:3001/pedidos"
 ```
 
-## Integración continua
-
-En cada pull request hacia `main`, el workflow
-`.github/workflows/ci-m4.yml` (en la raíz del repositorio) instala con `npm ci`,
-corre `npm run lint` y `npm test` con Node 24. El token del workflow es de solo
-lectura (`permissions: contents: read`).
-
 ## Contrato de `GET /productos`
+
+Es público y no requiere token.
 
 | Query param | Obligatorio | Regla |
 | --- | --- | --- |
@@ -115,20 +138,65 @@ Cada producto incluye únicamente `id`, `nombre`, `precio`, `stock` y `categoria
 La validación ocurre en `api/src/rutas/productos.ts` antes de tocar la base y la
 consulta parametrizada (`$1`, `$2`, `$3`) vive en `api/src/servicios/productos.ts`.
 
+## Contrato de `/pedidos`
+
+Todas las rutas requieren `Authorization: Bearer <token>`. El token define la
+cooperativa autenticada; no se acepta `cooperativaId` de otra cooperativa.
+
+| Método y ruta | Éxito | Errores documentados |
+| --- | --- | --- |
+| `GET /pedidos` | `200` con pedidos de la cooperativa autenticada | `400`, `401`, `403`, `500` |
+| `POST /pedidos` | `201` con el pedido creado y el stock descontado | `400`, `401`, `403`, `404`, `409`, `500` |
+| `GET /pedidos/:id` | `200` con el pedido y sus ítems | `400`, `401`, `404`, `500` |
+| `PATCH /pedidos/:id/estado` | `501`: cambio de estado aún no implementado | `400`, `401`, `404`, `500`, `501` |
+
+En creación y listado, un intento de operar sobre otra cooperativa responde
+`403`. En lectura individual y cambio de estado, un pedido ajeno responde `404`
+para no filtrar su existencia. Los detalles de cuerpos, ejemplos y schemas están
+en `docs/openapi.yaml`.
+
+## Verificación
+
+Antes de dar por bueno un cambio:
+
+```bash
+npm run check
+```
+
+## Integración continua
+
+El repositorio agrupa varios módulos, así que GitHub ejecuta el workflow de la
+raíz `.github/workflows/ci-m4.yml`, que fija `working-directory` en esta carpeta.
+La definición equivalente para usar este proyecto como repositorio independiente
+está en `.github/workflows/ci.yml`.
+
+Ambos workflows corren en cada `pull_request` hacia `main` y en cada `push` a
+`main`, con `permissions: contents: read`, Node 20 y 22 en matriz, caché de npm,
+`npm ci`, `npm run lint` y `npm test`.
+
 ## Documentación
 
 - `docs/openapi.yaml`: especificación OpenAPI de `/productos` y `/pedidos`.
+- `docs/bitacora-m3.md`: decisiones y pruebas del catálogo.
+- `docs/bitacora-m4.md`: tests, refactors, code review y seguridad.
+- `docs/bitacora-m5.md`: documentación, automatizaciones y CI.
 - `docs/checklist-revision.md`: tablas de revisión.
 - `docs/consigna-revision-cruzada.md`: consigna del trabajo en equipos.
-- `docs/bitacora-m3.md`: bitácora de decisiones y pruebas.
 - `docs/plantilla-hallazgos.md`: formato para registrar la revisión.
 - `docs/reglas-agents-propuestas.md`: reglas propuestas para el agente.
-- `postman/Feria-Andina-Modulo-3.postman_collection.json`: requests listas para probar la API.
+- `postman/Feria-Andina-Modulo-3.postman_collection.json`: requests para probar la API.
 
 ## Datos de ejemplo
 
-La API lee cooperativas, clientes, productos y pedidos desde `api/data/catalogo.json`.
-Las rutas `/pedidos` están esqueletadas: validan la entrada y verifican existencias
-(`400`/`404`), pero la creación y el cambio de estado responden `501` porque la
-transacción de stock todavía está pendiente. El contrato completo está en
-`docs/openapi.yaml`.
+`api/data/catalogo.json` contiene las cooperativas, clientes, productos y pedidos
+de ejemplo. `POST /pedidos` modifica el stock y agrega pedidos en ese archivo.
+
+Para volver al estado inicial de forma determinista:
+
+```bash
+npm run db:reset
+```
+
+El script `scripts/reset-db.mjs` copia `api/data/catalogo.inicial.json` sobre
+`api/data/catalogo.json` usando un archivo temporal y un `rename`, sin depender de
+la fecha ni del estado previo.
