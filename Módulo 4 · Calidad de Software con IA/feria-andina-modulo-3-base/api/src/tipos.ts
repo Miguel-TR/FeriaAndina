@@ -28,3 +28,29 @@ export interface Cliente {
 export interface ErrorHttp extends Error {
   status: number;
 }
+
+export type EstadoPedido = "pendiente" | "preparado" | "entregado" | "cancelado";
+
+export interface ItemPedido {
+  id: number;
+  pedidoId: number;
+  productoId: number;
+  nombreProducto: string;
+  cantidad: number;
+  precioUnitario: number;
+  subtotal: number;
+}
+
+export interface Pedido {
+  id: number;
+  cooperativaId: number;
+  estado: EstadoPedido;
+  clienteNombre: string;
+  clienteContacto: string;
+  total: number;
+  creadoEn: string;
+  actualizadoEn: string;
+  items: ItemPedido[];
+}
+
+export type PedidoResumen = Omit<Pedido, "items">;

@@ -1,17 +1,9 @@
 import { Router } from "express";
 import { existeCooperativa } from "../db/cliente.js";
 import { listarProductos } from "../servicios/productos.js";
+import { parsearEnteroPositivo } from "../validacion.js";
 
 export const productosRouter = Router();
-
-function parsearEnteroPositivo(valor: unknown): number | null {
-  if (typeof valor !== "string" || !/^[1-9]\d*$/.test(valor)) {
-    return null;
-  }
-
-  const numero = Number(valor);
-  return Number.isSafeInteger(numero) ? numero : null;
-}
 
 productosRouter.get("/", async (req, res, next) => {
   const cooperativaId = parsearEnteroPositivo(req.query.cooperativaId);

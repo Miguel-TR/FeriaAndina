@@ -207,6 +207,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "501":
+          description: |
+            Creación todavía no implementada (esqueleto). El cuerpo se valida y
+            se verifican existencias, pero no se persiste ni se descuenta stock.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Creación de pedidos no implementada
 
   /pedidos/{id}:
     get:
@@ -302,6 +312,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "501":
+          description: |
+            Cambio de estado todavía no implementado (esqueleto): no valida la
+            transición ni devuelve stock.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cambio de estado no implementado
 
 components:
   parameters:

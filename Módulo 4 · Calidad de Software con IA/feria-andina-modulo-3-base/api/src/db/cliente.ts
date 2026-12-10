@@ -1,6 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import type { Cliente, Cooperativa, Producto } from "../tipos.js";
+import type {
+  Cliente,
+  Cooperativa,
+  EstadoPedido,
+  Pedido,
+  PedidoResumen,
+  Producto,
+} from "../tipos.js";
 
 export interface ResultadoConsulta<T> {
   rows: T[];
@@ -14,7 +21,7 @@ interface CatalogoData {
   cooperativas: Cooperativa[];
   clientes: Cliente[];
   productos: Producto[];
-  pedidos: unknown[];
+  pedidos: Pedido[];
 }
 
 const rutaDatos = fileURLToPath(new URL("../../data/catalogo.json", import.meta.url));
@@ -98,4 +105,42 @@ export async function existeCooperativa(cooperativaId: number): Promise<boolean>
   return datos.cooperativas.some(
     (cooperativa) => cooperativa.id === cooperativaId,
   );
+}
+
+export async function existeProducto(productoId: number): Promise<boolean> {
+  const datos = await cargarDatos();
+  return datos.productos.some((producto) => producto.id === productoId);
+}
+
+export interface FiltrosPedido {
+  cooperativaId?: number;
+  estado?: EstadoPedido;
+}
+
+/**
+ * Lista pedidos ordenados por fecha de creación descendente.
+ *
+ * Los datos de ejemplo todavía no tienen pedidos; la función devuelve un
+ * arreglo vacío hasta que se implemente la creación (ver `rutas/pedidos.ts`).
+ */
+export async function listarPedidos(
+  filtros: FiltrosPedido = {},
+): Promise<PedidoResumen[]> {
+  const datos = await cargarDatos();
+  return datos.pedidos
+    .filter(
+      (pedido) =>
+        (filtros.cooperativaId === undefined ||
+          pedido.cooperativaId === filtros.cooperativaId) &&
+        (filtros.estado === undefined || pedido.estado === filtros.estado),
+    )
+    .sort((a, b) => b.creadoEn.localeCompare(a.creadoEn))
+    .map(({ items: _items, ...resumen }) => resumen);
+}
+
+export async function obtenerPedido(
+  pedidoId: number,
+): Promise<Pedido | null> {
+  const datos = await cargarDatos();
+  return datos.pedidos.find((pedido) => pedido.id === pedidoId) ?? null;
 }

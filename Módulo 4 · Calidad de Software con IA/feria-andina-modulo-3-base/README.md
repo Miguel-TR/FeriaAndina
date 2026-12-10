@@ -128,5 +128,7 @@ consulta parametrizada (`$1`, `$2`, `$3`) vive en `api/src/servicios/productos.t
 ## Datos de ejemplo
 
 La API lee cooperativas, clientes, productos y pedidos desde `api/data/catalogo.json`.
-Las rutas de pedidos todavía no están implementadas en la API; su contrato está
-especificado en `docs/openapi.yaml`.
+Las rutas `/pedidos` están esqueletadas: validan la entrada y verifican existencias
+(`400`/`404`), pero la creación y el cambio de estado responden `501` porque la
+transacción de stock todavía está pendiente. El contrato completo está en
+`docs/openapi.yaml`.
