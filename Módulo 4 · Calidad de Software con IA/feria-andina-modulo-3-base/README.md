@@ -48,8 +48,15 @@ Solo hay una variable, opcional, y se lee en `api/src/server.ts`:
 | --- | --- | --- |
 | `PORT` | `3001` | Puerto donde escucha la API. |
 
-El archivo `.env` está ignorado por Git. No hay un `.env.example` en el repositorio;
-si necesitás cambiar el puerto, definí `PORT` en el entorno antes de `npm run dev:api`.
+El archivo `.env` está ignorado por Git. Para cambiar el puerto, copiá el ejemplo y
+ajustá el valor:
+
+```bash
+cp .env.example .env
+```
+
+`npm run dev:api` (y `npm run dev`) cargan `.env` si existe. Si no lo creás, se usa
+`PORT` del entorno o el valor por defecto `3001`.
 
 El frontend no usa variables de entorno: Vite hace proxy de `/productos` a
 `http://localhost:3001` (ver `frontend/vite.config.ts`).

@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "node node_modules/concurrently/dist/bin/concurrently.js \"npm:dev:api\" \"npm:dev:frontend\"",
-    "dev:api": "node node_modules/tsx/dist/cli.mjs api/src/server.ts",
+    "dev:api": "node --env-file-if-exists=.env node_modules/tsx/dist/cli.mjs api/src/server.ts",
     "dev:frontend": "node node_modules/vite/bin/vite.js --config frontend/vite.config.ts",
     "test": "npm run test:api && npm run test:frontend",
     "test:api": "node node_modules/vitest/vitest.mjs run --config api/vitest.config.ts",
