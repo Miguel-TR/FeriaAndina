@@ -1,8 +1,10 @@
 name: CI
 
-# Corre en cada PR hacia main.
+# Corre en cada PR hacia main y en cada push a main.
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 # El token del workflow solo puede leer el repositorio.
@@ -19,13 +21,17 @@ jobs:
     name: Lint y tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
     steps:
       # Descarga el código del repositorio.
-      - uses: actions/checkout@v7
-      # Instala Node 24 y reutiliza la caché de npm entre corridas.
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      # Instala Node 20 o 22 y reutiliza la caché de npm entre corridas.
+      - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
           cache: npm
           cache-dependency-path: package-lock.json
       # Instala exactamente las versiones del package-lock.json.
