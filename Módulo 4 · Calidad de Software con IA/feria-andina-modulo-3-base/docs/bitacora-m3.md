@@ -32,6 +32,12 @@
 - Por qué: distingue "la cooperativa no existe" de "no tiene productos en esta página" y ya tenía su test ("devuelve 404 si la cooperativa no existe").
 - Qué cambié: nada en el contrato; solo quedó dentro del `try` (ver decisión 2).
 
+### 5. Rutas de pedidos sin autenticación ni aislamiento por cooperativa
+
+- Decisión: 🔴 descartar
+- Por qué: cualquier cliente podía listar, leer y crear pedidos de cualquier cooperativa enviando `cooperativaId`; no había forma de saber a qué cooperativa pertenecía la sesión. Es A01 (Broken Access Control) y los tests de acceso fallaban contra la versión base.
+- Qué cambié: `api/src/auth.ts` resuelve tokens opacos desde `COOPERATIVA_TOKENS` (`token:cooperativaId,...`), exige `Authorization: Bearer` en `/pedidos` y expone la cooperativa autenticada. `GET` y `POST` devuelven `403` si se intenta operar sobre otra cooperativa; `GET /:id` y `PATCH /:id/estado` devuelven `404` para no filtrar existencia. `GET /productos` sigue público.
+
 ## Prueba de los tests
 
 Qué rompí a propósito y qué test falló:

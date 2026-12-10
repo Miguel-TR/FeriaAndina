@@ -9,6 +9,9 @@ info:
     En `/pedidos`, `POST` ya crea el pedido y descuenta stock; `GET` lista y
     detalla, y `PATCH .../estado` sigue siendo un esqueleto (`501`).
 
+    Las rutas `/pedidos` requieren `Authorization: Bearer <token>`. El token
+    identifica a la cooperativa y no se permite operar sobre otra.
+
     Todas las respuestas de error tienen la forma `{ "error": "mensaje" }`.
 servers:
   - url: http://localhost:3001
@@ -101,12 +104,17 @@ paths:
       tags: [Pedidos]
       summary: Lista pedidos
       description: |
-        Lista los pedidos ordenados por `creadoEn` descendente. Sin paginación.
-        Cada elemento se devuelve sin el campo `items`.
+        Lista los pedidos de la cooperativa autenticada ordenados por `creadoEn`
+        descendente. Sin paginación. Cada elemento se devuelve sin `items`.
+      security:
+        - bearerAuth: []
       parameters:
         - name: cooperativaId
           in: query
           required: false
+          description: |
+            Si se envía, debe coincidir con la cooperativa autenticada
+            (`403` si no coincide).
           schema:
             type: integer
             minimum: 1
@@ -130,6 +138,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "403":
+          description: Se intentó filtrar por otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autorizado para operar con otra cooperativa
         "500":
           description: Error inesperado.
           content:
@@ -141,8 +165,11 @@ paths:
       summary: Crea un pedido y descuenta stock
       description: |
         Crea el pedido, sus ítems y descuenta el stock en una única transacción.
-        El pedido nace en estado `pendiente`. Ante cualquier error no se crea nada
-        ni se modifica stock.
+        El pedido nace en estado `pendiente` y pertenece a la cooperativa del
+        token. Si el cuerpo incluye `cooperativaId`, debe coincidir con ella.
+        Ante cualquier error no se crea nada ni se modifica stock.
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -169,6 +196,22 @@ paths:
                 campoInvalido:
                   value:
                     error: clienteNombre inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "403":
+          description: Se intentó crear el pedido para otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autorizado para operar con otra cooperativa
         "404":
           description: La cooperativa o algún producto no existe.
           content:
@@ -212,6 +255,8 @@ paths:
     get:
       tags: [Pedidos]
       summary: Devuelve un pedido con sus ítems
+      security:
+        - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/IdPedido"
       responses:
@@ -229,8 +274,16 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: Identificador de pedido inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
         "404":
-          description: El pedido no existe.
+          description: El pedido no existe o pertenece a otra cooperativa.
           content:
             application/json:
               schema:
@@ -248,6 +301,8 @@ paths:
     patch:
       tags: [Pedidos]
       summary: Cambia el estado de un pedido
+      security:
+        - bearerAuth: []
       description: |
         Respeta las transiciones permitidas. Al pasar a `cancelado` devuelve el
         stock de cada ítem en la misma transacción. Pedir el mismo estado que ya
@@ -280,8 +335,16 @@ paths:
                 estadoInvalido:
                   value:
                     error: Estado de pedido inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
         "404":
-          description: El pedido no existe.
+          description: El pedido no existe o pertenece a otra cooperativa.
           content:
             application/json:
               schema:
@@ -314,6 +377,13 @@ paths:
                 error: Cambio de estado no implementado
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Token opaco que identifica a la cooperativa. Se configura en el servidor
+        con `COOPERATIVA_TOKENS` (formato `token:cooperativaId,...`).
   parameters:
     IdPedido:
       name: id
@@ -429,11 +499,14 @@ components:
     PedidoInput:
       type: object
       additionalProperties: false
-      required: [cooperativaId, clienteNombre, clienteContacto, items]
+      required: [clienteNombre, clienteContacto, items]
       properties:
         cooperativaId:
           type: integer
           minimum: 1
+          description: |
+            Opcional. Si se envía, debe coincidir con la cooperativa del token;
+            en caso contrario la API responde `403`.
         clienteNombre:
           type: string
           minLength: 1

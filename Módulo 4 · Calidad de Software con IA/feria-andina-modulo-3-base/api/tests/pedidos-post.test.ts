@@ -1,10 +1,20 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { crearApp } from "../src/app.js";
+import { crearAutenticacionPorTokens } from "../src/auth.js";
 import { crearServicioPedidos } from "../src/servicios/pedidos.js";
 import { crearAlmacenFake, crearProducto } from "./ayudas/almacenFake.js";
 
 const fechaFija = new Date("2026-12-10T12:00:00.000Z");
+const TOKEN_COOP_10 = "token-cooperativa-10";
+const TOKEN_COOP_20 = "token-cooperativa-20";
+
+const autenticacion = crearAutenticacionPorTokens(
+  new Map([
+    [TOKEN_COOP_10, 10],
+    [TOKEN_COOP_20, 20],
+  ]),
+);
 
 const pedidoValido = {
   cooperativaId: 10,
@@ -16,7 +26,10 @@ const pedidoValido = {
 function appDePrueba(productos: Parameters<typeof crearAlmacenFake>[0]) {
   const almacen = crearAlmacenFake(productos);
   const servicio = crearServicioPedidos(almacen, { ahora: () => fechaFija });
-  return { app: crearApp({ servicioPedidos: servicio }), almacen };
+  return {
+    app: crearApp({ servicioPedidos: servicio, autenticacion }),
+    almacen,
+  };
 }
 
 describe("POST /pedidos (integración)", () => {
@@ -31,7 +44,10 @@ describe("POST /pedidos (integración)", () => {
       }),
     ]);
 
-    const response = await request(app).post("/pedidos").send(pedidoValido);
+    const response = await request(app)
+      .post("/pedidos")
+      .set("Authorization", `Bearer ${TOKEN_COOP_10}`)
+      .send(pedidoValido);
 
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
@@ -63,6 +79,7 @@ describe("POST /pedidos (integración)", () => {
 
     const response = await request(app)
       .post("/pedidos")
+      .set("Authorization", `Bearer ${TOKEN_COOP_10}`)
       .send({ ...pedidoValido, items: [] });
 
     expect(response.status).toBe(400);
@@ -76,7 +93,10 @@ describe("POST /pedidos (integración)", () => {
       crearProducto({ id: 1, stock: 1, cooperativaId: 10 }),
     ]);
 
-    const response = await request(app).post("/pedidos").send(pedidoValido);
+    const response = await request(app)
+      .post("/pedidos")
+      .set("Authorization", `Bearer ${TOKEN_COOP_10}`)
+      .send(pedidoValido);
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
@@ -91,12 +111,64 @@ describe("POST /pedidos (integración)", () => {
       crearProducto({ id: 1, stock: 8, cooperativaId: 20 }),
     ]);
 
-    const response = await request(app).post("/pedidos").send(pedidoValido);
+    const response = await request(app)
+      .post("/pedidos")
+      .set("Authorization", `Bearer ${TOKEN_COOP_10}`)
+      .send(pedidoValido);
 
     expect(response.status).toBe(409);
     expect(response.body).toEqual({
       error: "El producto no pertenece a la cooperativa del pedido",
     });
+    expect(almacen.productos[0].stock).toBe(8);
+    expect(almacen.pedidos).toHaveLength(0);
+  });
+
+  it("rechaza crear un pedido sin credenciales (401) y no toca el stock", async () => {
+    const { app, almacen } = appDePrueba([
+      crearProducto({ id: 1, stock: 8, cooperativaId: 10 }),
+    ]);
+
+    const response = await request(app).post("/pedidos").send(pedidoValido);
+
+    expect(response.status).toBe(401);
+    expect(almacen.productos[0].stock).toBe(8);
+    expect(almacen.pedidos).toHaveLength(0);
+  });
+
+  it("rechaza operar con otra cooperativa (403) y no toca el stock", async () => {
+    const { app, almacen } = appDePrueba([
+      crearProducto({ id: 1, stock: 8, cooperativaId: 10 }),
+    ]);
+
+    const response = await request(app)
+      .post("/pedidos")
+      .set("Authorization", `Bearer ${TOKEN_COOP_20}`)
+      .send(pedidoValido);
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({
+      error: "No autorizado para operar con otra cooperativa",
+    });
+    expect(almacen.productos[0].stock).toBe(8);
+    expect(almacen.pedidos).toHaveLength(0);
+  });
+
+  it.each([
+    ["token desconocido", "Bearer token-desconocido"],
+    ["esquema incorrecto", "Basic token-cooperativa-10"],
+    ["cabecera malformada", "Bearer"],
+  ])("rechaza %s (401) sin tocar el stock", async (_caso, authorization) => {
+    const { app, almacen } = appDePrueba([
+      crearProducto({ id: 1, stock: 8, cooperativaId: 10 }),
+    ]);
+
+    const response = await request(app)
+      .post("/pedidos")
+      .set("Authorization", authorization)
+      .send(pedidoValido);
+
+    expect(response.status).toBe(401);
     expect(almacen.productos[0].stock).toBe(8);
     expect(almacen.pedidos).toHaveLength(0);
   });

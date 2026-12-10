@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { cooperativaAutenticada } from "../auth.js";
 import {
   existeCooperativa,
   existeProducto,
@@ -62,7 +63,7 @@ interface ItemPedidoEntrada {
 }
 
 interface PedidoEntrada {
-  cooperativaId: number;
+  cooperativaId?: number;
   clienteNombre: string;
   clienteContacto: string;
   items: ItemPedidoEntrada[];
@@ -81,7 +82,8 @@ function parsearPedido(cuerpo: unknown): ResultadoEntrada {
     return { ok: false, error: "El pedido no tiene productos" };
   }
 
-  if (!esEnteroPositivo(cuerpo.cooperativaId)) {
+  const cooperativaId = cuerpo.cooperativaId;
+  if (cooperativaId !== undefined && !esEnteroPositivo(cooperativaId)) {
     return { ok: false, error: "cooperativaId inválido" };
   }
 
@@ -117,7 +119,7 @@ function parsearPedido(cuerpo: unknown): ResultadoEntrada {
   return {
     ok: true,
     pedido: {
-      cooperativaId: cuerpo.cooperativaId,
+      cooperativaId,
       clienteNombre: cuerpo.clienteNombre,
       clienteContacto: cuerpo.clienteContacto,
       items,
@@ -156,14 +158,19 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   const router = Router();
 
   router.get("/", async (req, res, next) => {
-    const filtros: FiltrosPedido = {};
+    const cooperativaId = cooperativaAutenticada(req);
+    const filtros: FiltrosPedido = { cooperativaId };
 
     if (req.query.cooperativaId !== undefined) {
-      const cooperativaId = parsearEnteroPositivo(req.query.cooperativaId);
-      if (cooperativaId === null) {
+      const solicitada = parsearEnteroPositivo(req.query.cooperativaId);
+      if (solicitada === null) {
         return res.status(400).json({ error: "cooperativaId inválido" });
       }
-      filtros.cooperativaId = cooperativaId;
+      if (solicitada !== cooperativaId) {
+        return res
+          .status(403)
+          .json({ error: "No autorizado para operar con otra cooperativa" });
+      }
     }
 
     if (req.query.estado !== undefined) {
@@ -182,25 +189,36 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   });
 
   router.post("/", async (req, res, next) => {
+    const cooperativaId = cooperativaAutenticada(req);
     const resultado = parsearPedido(req.body);
     if (!resultado.ok) {
       return res.status(400).json({ error: resultado.error });
     }
 
     const { pedido } = resultado;
+    if (
+      pedido.cooperativaId !== undefined &&
+      pedido.cooperativaId !== cooperativaId
+    ) {
+      return res
+        .status(403)
+        .json({ error: "No autorizado para operar con otra cooperativa" });
+    }
+
+    const datosPedido = { ...pedido, cooperativaId };
 
     try {
-      if (!(await existeCooperativa(pedido.cooperativaId))) {
+      if (!(await existeCooperativa(cooperativaId))) {
         return res.status(404).json({ error: "Cooperativa no encontrada" });
       }
 
-      for (const item of pedido.items) {
+      for (const item of datosPedido.items) {
         if (!(await existeProducto(item.productoId))) {
           return res.status(404).json({ error: "Producto no encontrado" });
         }
       }
 
-      const creado = await servicio.crearPedido(pedido);
+      const creado = await servicio.crearPedido(datosPedido);
       return res.status(201).json(creado);
     } catch (error) {
       const mapeado = mapearErrorPedido(error);
@@ -212,6 +230,7 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   });
 
   router.get("/:id", async (req, res, next) => {
+    const cooperativaId = cooperativaAutenticada(req);
     const pedidoId = leerIdPedido(req, res);
     if (pedidoId === null) {
       return;
@@ -219,7 +238,7 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
 
     try {
       const pedido = await obtenerPedido(pedidoId);
-      if (pedido === null) {
+      if (pedido === null || pedido.cooperativaId !== cooperativaId) {
         return res.status(404).json({ error: "Pedido no encontrado" });
       }
       return res.status(200).json(pedido);
@@ -229,6 +248,7 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   });
 
   router.patch("/:id/estado", async (req, res, next) => {
+    const cooperativaId = cooperativaAutenticada(req);
     const pedidoId = leerIdPedido(req, res);
     if (pedidoId === null) {
       return;
@@ -242,7 +262,7 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
 
     try {
       const pedido = await obtenerPedido(pedidoId);
-      if (pedido === null) {
+      if (pedido === null || pedido.cooperativaId !== cooperativaId) {
         return res.status(404).json({ error: "Pedido no encontrado" });
       }
 

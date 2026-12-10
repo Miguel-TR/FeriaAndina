@@ -1,4 +1,9 @@
 import express from "express";
+import {
+  crearAutenticacionDesdeEntorno,
+  crearMiddlewareAutenticacion,
+  type Autenticacion,
+} from "./auth.js";
 import { crearAlmacenPedidosArchivo } from "./db/almacenPedidos.js";
 import { crearRouterPedidos } from "./rutas/pedidos.js";
 import { productosRouter } from "./rutas/productos.js";
@@ -9,6 +14,7 @@ import {
 
 export interface DependenciasApp {
   servicioPedidos?: ServicioPedidos;
+  autenticacion?: Autenticacion;
 }
 
 export function crearApp(dependencias: DependenciasApp = {}) {
@@ -19,9 +25,15 @@ export function crearApp(dependencias: DependenciasApp = {}) {
   const servicioPedidos =
     dependencias.servicioPedidos ??
     crearServicioPedidos(crearAlmacenPedidosArchivo());
+  const autenticacion =
+    dependencias.autenticacion ?? crearAutenticacionDesdeEntorno();
 
   app.use("/productos", productosRouter);
-  app.use("/pedidos", crearRouterPedidos(servicioPedidos));
+  app.use(
+    "/pedidos",
+    crearMiddlewareAutenticacion(autenticacion),
+    crearRouterPedidos(servicioPedidos),
+  );
 
   app.use(
     (
