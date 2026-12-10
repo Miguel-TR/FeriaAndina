@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import {
   existeCooperativa,
   existeProducto,
@@ -125,6 +125,15 @@ function parsearPedido(cuerpo: unknown): ResultadoEntrada {
   };
 }
 
+function leerIdPedido(req: Request, res: Response): number | null {
+  const pedidoId = parsearEnteroPositivo(req.params.id);
+  if (pedidoId === null) {
+    res.status(400).json({ error: "Identificador de pedido inválido" });
+    return null;
+  }
+  return pedidoId;
+}
+
 export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   const router = Router();
 
@@ -190,11 +199,9 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   });
 
   router.get("/:id", async (req, res, next) => {
-    const pedidoId = parsearEnteroPositivo(req.params.id);
+    const pedidoId = leerIdPedido(req, res);
     if (pedidoId === null) {
-      return res
-        .status(400)
-        .json({ error: "Identificador de pedido inválido" });
+      return;
     }
 
     try {
@@ -209,11 +216,9 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   });
 
   router.patch("/:id/estado", async (req, res, next) => {
-    const pedidoId = parsearEnteroPositivo(req.params.id);
+    const pedidoId = leerIdPedido(req, res);
     if (pedidoId === null) {
-      return res
-        .status(400)
-        .json({ error: "Identificador de pedido inválido" });
+      return;
     }
 
     const cuerpo: unknown = req.body;
