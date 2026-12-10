@@ -84,6 +84,13 @@ Antes de dar por bueno un cambio:
 npm run check
 ```
 
+## Integración continua
+
+En cada pull request hacia `main`, el workflow
+`.github/workflows/ci-m4.yml` (en la raíz del repositorio) instala con `npm ci`,
+corre `npm run lint` y `npm test` con Node 24. El token del workflow es de solo
+lectura (`permissions: contents: read`).
+
 ## Contrato de `GET /productos`
 
 | Query param | Obligatorio | Regla |
