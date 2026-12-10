@@ -134,6 +134,24 @@ function leerIdPedido(req: Request, res: Response): number | null {
   return pedidoId;
 }
 
+interface ErrorMapeado {
+  estado: number;
+  mensaje: string;
+}
+
+function mapearErrorPedido(error: unknown): ErrorMapeado | null {
+  if (error instanceof StockInsuficienteError) {
+    return { estado: 409, mensaje: error.message };
+  }
+  if (error instanceof ProductoDeOtraCooperativaError) {
+    return { estado: 409, mensaje: error.message };
+  }
+  if (error instanceof ProductoNoEncontradoError) {
+    return { estado: 404, mensaje: error.message };
+  }
+  return null;
+}
+
 export function crearRouterPedidos(servicio: ServicioPedidos): Router {
   const router = Router();
 
@@ -185,14 +203,9 @@ export function crearRouterPedidos(servicio: ServicioPedidos): Router {
       const creado = await servicio.crearPedido(pedido);
       return res.status(201).json(creado);
     } catch (error) {
-      if (error instanceof StockInsuficienteError) {
-        return res.status(409).json({ error: error.message });
-      }
-      if (error instanceof ProductoDeOtraCooperativaError) {
-        return res.status(409).json({ error: error.message });
-      }
-      if (error instanceof ProductoNoEncontradoError) {
-        return res.status(404).json({ error: error.message });
+      const mapeado = mapearErrorPedido(error);
+      if (mapeado !== null) {
+        return res.status(mapeado.estado).json({ error: mapeado.mensaje });
       }
       return next(error);
     }
