@@ -131,7 +131,7 @@ describe("POST /pedidos (integración)", () => {
 
     const response = await request(app).post("/pedidos").send(pedidoValido);
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(401);
     expect(almacen.productos[0].stock).toBe(8);
     expect(almacen.pedidos).toHaveLength(0);
   });
