@@ -185,6 +185,7 @@ Ambos workflows corren en cada `pull_request` hacia `main` y en cada `push` a
 - `docs/plantilla-hallazgos.md`: formato para registrar la revisión.
 - `docs/reglas-agents-propuestas.md`: reglas propuestas para el agente.
 - `postman/Feria-Andina-Modulo-3.postman_collection.json`: requests para probar la API.
+- `CHANGELOG.md`: historial de versiones en formato Keep a Changelog (SemVer).
 
 ## Datos de ejemplo
 
