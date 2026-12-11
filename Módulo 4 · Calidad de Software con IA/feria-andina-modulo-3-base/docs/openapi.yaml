@@ -1,0 +1,526 @@
+openapi: 3.1.0
+info:
+  title: Feria Andina API
+  version: 0.1.0
+  description: |
+    API del catálogo y de pedidos de Feria Andina.
+
+    `GET /productos` está implementado en `api/src/rutas/productos.ts`.
+    En `/pedidos`, `POST` ya crea el pedido y descuenta stock; `GET` lista y
+    detalla, y `PATCH .../estado` sigue siendo un esqueleto (`501`).
+
+    Las rutas `/pedidos` requieren `Authorization: Bearer <token>`. El token
+    identifica a la cooperativa y no se permite operar sobre otra.
+
+    Todas las respuestas de error tienen la forma `{ "error": "mensaje" }`.
+servers:
+  - url: http://localhost:3001
+    description: API local (`npm run dev:api`, puerto configurable con `PORT`).
+
+tags:
+  - name: Productos
+  - name: Pedidos
+
+paths:
+  /productos:
+    get:
+      tags: [Productos]
+      summary: Lista los productos de una cooperativa
+      description: |
+        Devuelve los productos de la cooperativa indicada, ordenados por nombre y
+        paginados de a 20 resultados. Trae solo `id`, `nombre`, `precio`, `stock`
+        y `categoria`.
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: |
+            Entero positivo: solo dígitos, sin ceros a la izquierda (`^[1-9][0-9]*$`)
+            y que quepa en un entero seguro (`<= 2^53 - 1`).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+          example: 10
+        - name: pagina
+          in: query
+          required: false
+          description: |
+            Número de página, empezando en 1 (mismas reglas que `cooperativaId`).
+            Por defecto 1.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+            default: 1
+          example: 1
+      responses:
+        "200":
+          description: Arreglo de productos ordenados por nombre (puede ser vacío).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductoCatalogo"
+              example:
+                - id: 9
+                  nombre: Harina de algarroba
+                  precio: 2300
+                  stock: 15
+                  categoria: Almacén
+        "400":
+          description: Parámetro ausente o inválido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cooperativaIdInvalido:
+                  value:
+                    error: cooperativaId inválido
+                paginaInvalida:
+                  value:
+                    error: pagina inválida
+        "404":
+          description: La cooperativa no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cooperativa no encontrada
+        "500":
+          description: Falla interna, sin detalles de la base.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Error interno
+
+  /pedidos:
+    get:
+      tags: [Pedidos]
+      summary: Lista pedidos
+      description: |
+        Lista los pedidos de la cooperativa autenticada ordenados por `creadoEn`
+        descendente. Sin paginación. Cada elemento se devuelve sin `items`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: false
+          description: |
+            Si se envía, debe coincidir con la cooperativa autenticada
+            (`403` si no coincide).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9007199254740991
+        - name: estado
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/EstadoPedido"
+      responses:
+        "200":
+          description: Arreglo de pedidos; puede ser vacío.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PedidoResumen"
+        "400":
+          description: Filtro inválido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cooperativaIdInvalido:
+                  value:
+                    error: cooperativaId inválido
+                estadoInvalido:
+                  value:
+                    error: Estado de pedido inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "403":
+          description: Se intentó filtrar por otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autorizado para operar con otra cooperativa
+        "500":
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags: [Pedidos]
+      summary: Crea un pedido y descuenta stock
+      description: |
+        Crea el pedido, sus ítems y descuenta el stock en una única transacción.
+        El pedido nace en estado `pendiente` y pertenece a la cooperativa del
+        token. Si el cuerpo incluye `cooperativaId`, debe coincidir con ella.
+        Ante cualquier error no se crea nada ni se modifica stock.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PedidoInput"
+      responses:
+        "201":
+          description: Pedido creado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "400":
+          description: Campos ausentes o inválidos, o `productoId` repetido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                sinProductos:
+                  value:
+                    error: El pedido no tiene productos
+                campoInvalido:
+                  value:
+                    error: clienteNombre inválido
+                cooperativaIdInvalido:
+                  value:
+                    error: cooperativaId inválido
+                productoIdRepetido:
+                  value:
+                    error: productoId repetido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "403":
+          description: Se intentó crear el pedido para otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autorizado para operar con otra cooperativa
+        "404":
+          description: La cooperativa o algún producto no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                cooperativa:
+                  value:
+                    error: Cooperativa no encontrada
+                producto:
+                  value:
+                    error: Producto no encontrado
+        "409":
+          description: Regla de negocio incumplida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                otraCooperativa:
+                  value:
+                    error: El producto no pertenece a la cooperativa del pedido
+                sinStock:
+                  value:
+                    error: Stock insuficiente para el producto solicitado
+        "500":
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Devuelve un pedido con sus ítems
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      responses:
+        "200":
+          description: Pedido encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "400":
+          description: "`id` no es un entero positivo."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Identificador de pedido inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "404":
+          description: El pedido no existe o pertenece a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Pedido no encontrado
+        "500":
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /pedidos/{id}/estado:
+    patch:
+      tags: [Pedidos]
+      summary: Cambia el estado de un pedido
+      security:
+        - bearerAuth: []
+      description: |
+        Esqueleto: valida `id`, `estado` y que el pedido exista y pertenezca a la
+        cooperativa autenticada. Todavía no aplica la transición ni devuelve stock;
+        responde `501`.
+      parameters:
+        - $ref: "#/components/parameters/IdPedido"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CambioEstadoInput"
+      responses:
+        "400":
+          description: "`id` inválido, o `estado` ausente o fuera de la lista."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                idInvalido:
+                  value:
+                    error: Identificador de pedido inválido
+                estadoInvalido:
+                  value:
+                    error: Estado de pedido inválido
+        "401":
+          description: Token ausente, malformado o desconocido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autenticado
+        "404":
+          description: El pedido no existe o pertenece a otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Pedido no encontrado
+        "500":
+          description: Error inesperado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "501":
+          description: |
+            Cambio de estado todavía no implementado (esqueleto): no valida la
+            transición ni devuelve stock.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cambio de estado no implementado
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        Token opaco que identifica a la cooperativa. Se configura en el servidor
+        con `COOPERATIVA_TOKENS` (formato `token:cooperativaId,...`).
+  parameters:
+    IdPedido:
+      name: id
+      in: path
+      required: true
+      description: Identificador del pedido (entero positivo).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 9007199254740991
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Mensaje legible en español.
+
+    ProductoCatalogo:
+      type: object
+      additionalProperties: false
+      required: [id, nombre, precio, stock, categoria]
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        precio:
+          type: number
+        stock:
+          type: integer
+        categoria:
+          type: string
+
+    EstadoPedido:
+      type: string
+      enum: [pendiente, preparado, entregado, cancelado]
+
+    ItemPedido:
+      type: object
+      additionalProperties: false
+      required:
+        [id, pedidoId, productoId, nombreProducto, cantidad, precioUnitario, subtotal]
+      properties:
+        id:
+          type: integer
+        pedidoId:
+          type: integer
+        productoId:
+          type: integer
+        nombreProducto:
+          type: string
+        cantidad:
+          type: integer
+          minimum: 1
+        precioUnitario:
+          type: number
+          minimum: 0
+        subtotal:
+          type: number
+          minimum: 0
+
+    PedidoResumen:
+      type: object
+      additionalProperties: false
+      required:
+        [id, cooperativaId, estado, clienteNombre, clienteContacto, total, creadoEn, actualizadoEn]
+      properties:
+        id:
+          type: integer
+        cooperativaId:
+          type: integer
+        estado:
+          $ref: "#/components/schemas/EstadoPedido"
+        clienteNombre:
+          type: string
+        clienteContacto:
+          type: string
+        total:
+          type: number
+          minimum: 0
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
+
+    Pedido:
+      allOf:
+        - $ref: "#/components/schemas/PedidoResumen"
+        - type: object
+          additionalProperties: false
+          required: [items]
+          properties:
+            items:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/ItemPedido"
+
+    ItemPedidoInput:
+      type: object
+      required: [productoId, cantidad]
+      properties:
+        productoId:
+          type: integer
+          minimum: 1
+        cantidad:
+          type: integer
+          minimum: 1
+
+    PedidoInput:
+      type: object
+      required: [clienteNombre, clienteContacto, items]
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+          description: |
+            Opcional. Si se envía, debe coincidir con la cooperativa del token;
+            en caso contrario la API responde `403`.
+        clienteNombre:
+          type: string
+          minLength: 1
+          maxLength: 120
+        clienteContacto:
+          type: string
+          minLength: 1
+          maxLength: 120
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ItemPedidoInput"
+
+    CambioEstadoInput:
+      type: object
+      required: [estado]
+      properties:
+        estado:
+          type: string
+          enum: [preparado, entregado, cancelado]
