@@ -28,8 +28,23 @@
   background: #ffffff;
 }
 
+.itemStockBajo {
+  border-left: 0.375rem solid #b3261e;
+}
+
 .datos {
   min-width: 0;
+}
+
+.avisoStock {
+  display: inline-block;
+  margin: 0.35rem 0 0;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  color: #8c1d18;
+  background: #fde7e4;
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .nombre {
