@@ -1,0 +1,46 @@
+name: CI Módulo 4
+
+# Corre en cada PR hacia main y en cada push a main.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# El token del workflow solo puede leer el repositorio.
+permissions:
+  contents: read
+
+# Si llega un commit nuevo a la misma rama, cancela la corrida anterior.
+concurrency:
+  group: ci-m4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint y tests del Módulo 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22]
+    # El proyecto vive en la carpeta del Módulo 4, no en la raíz del repo.
+    defaults:
+      run:
+        working-directory: "Módulo 4 · Calidad de Software con IA/feria-andina-modulo-3-base"
+    steps:
+      # Descarga el código del repositorio.
+      - uses: actions/checkout@v4
+      # Instala Node 20 o 22 y reutiliza la caché de npm entre corridas.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: "Módulo 4 · Calidad de Software con IA/feria-andina-modulo-3-base/package-lock.json"
+      # Instala exactamente las versiones del package-lock.json.
+      - run: npm ci
+      # Chequeo de tipos de la API y del frontend.
+      - run: npm run lint
+      # Tests de integración de la API y de componentes del frontend.
+      - run: npm test
