@@ -1,7 +1,7 @@
 import { Provider } from "react-redux";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GestionProductos } from "./GestionProductos.js";
+import { GestionProductos, UMBRAL_STOCK_BAJO } from "./GestionProductos.js";
 import { iniciarSesion } from "../sesion/sesionSlice.js";
 import { crearStore, type AppStore } from "../store.js";
 
@@ -190,6 +190,60 @@ describe("GestionProductos", () => {
       "/productos/1",
       expect.objectContaining({ method: "DELETE" }),
     );
+  });
+
+  it("marca con stock bajo solo los productos con menos de 5 unidades", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fetchConProductos([
+        { id: 1, nombre: "Poncho de lana", precio: 45000, stock: 3, categoria: "Textil", activo: true },
+        { id: 2, nombre: "Taza pintada a mano", precio: 7800, stock: 4, categoria: "Artesanías", activo: true },
+        { id: 3, nombre: "Manta de alpaca", precio: 30000, stock: 5, categoria: "Textil", activo: true },
+        { id: 4, nombre: "Miel de monte", precio: 2500, stock: 8, categoria: "Endulzantes", activo: true },
+      ]),
+    );
+
+    renderizar();
+
+    const poncho = (await screen.findByText("Poncho de lana")).closest("li");
+    const taza = screen.getByText("Taza pintada a mano").closest("li");
+    const manta = screen.getByText("Manta de alpaca").closest("li");
+    const miel = screen.getByText("Miel de monte").closest("li");
+
+    expect(poncho).toHaveTextContent("Stock bajo");
+    expect(taza).toHaveTextContent("Stock bajo");
+    expect(manta).not.toHaveTextContent("Stock bajo");
+    expect(miel).not.toHaveTextContent("Stock bajo");
+    expect(screen.getAllByText("Stock bajo")).toHaveLength(2);
+  });
+
+  it("muestra 'Sin stock' cuando el producto llegó a 0 unidades", async () => {
+    vi.stubGlobal(
+      "fetch",
+      fetchConProductos([
+        { id: 7, nombre: "Cerámica artesanal", precio: 2000, stock: 0, categoria: "Artesanías", activo: true },
+      ]),
+    );
+
+    renderizar();
+
+    const ceramica = (await screen.findByText("Cerámica artesanal")).closest("li");
+    expect(ceramica).toHaveTextContent("Sin stock");
+    expect(screen.queryByText("Stock bajo")).not.toBeInTheDocument();
+  });
+
+  it(`muestra el aviso al editar un producto y bajar su stock por debajo de ${UMBRAL_STOCK_BAJO}`, async () => {
+    vi.stubGlobal("fetch", fetchConProductos());
+
+    renderizar();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    expect(screen.queryByText("Stock bajo")).not.toBeInTheDocument();
+
+    llenarFormulario("Miel de monte", "Endulzantes", "2500", "2");
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("Stock bajo")).toBeVisible();
   });
 
   it("no da de baja si el usuario cancela la confirmación", async () => {

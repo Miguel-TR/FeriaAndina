@@ -13,6 +13,15 @@ const formatoPesos = new Intl.NumberFormat("es-AR", {
   currency: "ARS",
 });
 
+export const UMBRAL_STOCK_BAJO = 5;
+
+function avisoDeStock(stock: number): string | null {
+  if (stock === 0) {
+    return "Sin stock";
+  }
+  return stock < UMBRAL_STOCK_BAJO ? "Stock bajo" : null;
+}
+
 export function GestionProductos() {
   const dispatch = useAppDispatch();
   const { productos, estado, error, guardando } = useAppSelector(
@@ -64,35 +73,42 @@ export function GestionProductos() {
 
       {productos.length > 0 ? (
         <ul className={styles.lista}>
-          {productos.map((producto) => (
-            <li key={producto.id} className={styles.item}>
-              <div className={styles.datos}>
-                <p className={styles.nombre}>{producto.nombre}</p>
-                <p className={styles.detalle}>
-                  {producto.categoria} · {formatoPesos.format(producto.precio)} · Stock:{" "}
-                  {producto.stock}
-                </p>
-              </div>
-              <div className={styles.acciones}>
-                <button
-                  type="button"
-                  className={styles.botonSecundario}
-                  disabled={guardando}
-                  onClick={() => setEditando(producto)}
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  className={styles.botonPeligro}
-                  disabled={guardando}
-                  onClick={() => manejarBaja(producto)}
-                >
-                  Dar de baja
-                </button>
-              </div>
-            </li>
-          ))}
+          {productos.map((producto) => {
+            const aviso = avisoDeStock(producto.stock);
+            return (
+              <li
+                key={producto.id}
+                className={aviso ? `${styles.item} ${styles.itemStockBajo}` : styles.item}
+              >
+                <div className={styles.datos}>
+                  <p className={styles.nombre}>{producto.nombre}</p>
+                  <p className={styles.detalle}>
+                    {producto.categoria} · {formatoPesos.format(producto.precio)} · Stock:{" "}
+                    {producto.stock}
+                  </p>
+                  {aviso ? <p className={styles.avisoStock}>{aviso}</p> : null}
+                </div>
+                <div className={styles.acciones}>
+                  <button
+                    type="button"
+                    className={styles.botonSecundario}
+                    disabled={guardando}
+                    onClick={() => setEditando(producto)}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.botonPeligro}
+                    disabled={guardando}
+                    onClick={() => manejarBaja(producto)}
+                  >
+                    Dar de baja
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </section>
